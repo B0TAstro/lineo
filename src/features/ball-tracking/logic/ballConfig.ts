@@ -108,5 +108,5 @@ export const BALL_CONFIG = {
   velocityScale: 0.15,
 } as const;
 
-/** The same settings with any value: what a court changes (`ballConfigFor`). */
+/** The same settings with any value: what a terrain changes (`trackingConfig`). */
 export type BallConfig = { readonly [Setting in keyof typeof BALL_CONFIG]: number };

@@ -32,36 +32,3 @@ export function courtGeometry(calibration: Calibration): CourtGeometry | undefin
   }
   return { outline: outline as Point[], lines };
 }
-
-/** Width added on each side of the court, as a share of its width at that height of the picture */
-const SIDE_MARGIN = 0.35;
-
-/**
- * Whether a point of the picture is on the court or near it: for the ball tracking, which keeps
- * only those. Worked out in the picture, not on the ground: a ball in the air is not on the ground
- * plane, and a lob above the far baseline must stay in. At each height of the picture, the court
- * spans between its outline's left and right edges (taken at the far baseline above it), widened
- * by a margin on each side; nothing is cut above or below. Stands and spectators at the sides go
- */
-export function courtArea(geometry: CourtGeometry): (point: Point) => boolean {
-  const { outline } = geometry;
-  const top = Math.min(...outline.map((p) => p.y));
-  const bottom = Math.max(...outline.map((p) => p.y));
-  const edges = outline.map((from, i) => ({ from, to: outline[(i + 1) % outline.length] ?? from }));
-  return ({ x, y }) => {
-    const row = Math.min(Math.max(y, top), bottom);
-    let left = Infinity;
-    let right = -Infinity;
-    for (const { from, to } of edges) {
-      const low = Math.min(from.y, to.y);
-      const high = Math.max(from.y, to.y);
-      if (row < low || row > high || high === low) continue;
-      const at = from.x + ((row - from.y) / (to.y - from.y)) * (to.x - from.x);
-      left = Math.min(left, at);
-      right = Math.max(right, at);
-    }
-    if (left > right) return true;
-    const margin = (right - left) * SIDE_MARGIN;
-    return x >= left - margin && x <= right + margin;
-  };
-}

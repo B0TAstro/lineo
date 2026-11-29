@@ -1,4 +1,4 @@
-import type { Court } from './court';
+import type { Court, Terrain } from './court';
 import type { MatchConfig, SideId } from './types';
 
 /** What the host chooses before the match. It travels to the match screen as a route parameter, and to guests in the snapshot */
@@ -24,6 +24,10 @@ export const DEFAULT_FORM: SetupForm = {
   firstServer: 'A',
   court: { place: 'outdoor', surface: 'hard' },
 };
+
+/** The terrain of a session: its court, and doubles when the host named the teams' players */
+export const terrainOf = (form: SetupForm): Terrain =>
+  `${form.court.place}-${form.court.surface}-${form.teams ? 'doubles' : 'singles'}`;
 
 /** Everything the score needs to start: the format of the match and who serves first */
 export type MatchSetup = {
