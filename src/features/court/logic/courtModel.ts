@@ -38,6 +38,29 @@ export const COURT_LINES: readonly CourtLine[] = [
   line(0, NET, DOUBLES_WIDTH, NET),
 ];
 
+/** The lines that are painted on the ground: all of them but the net */
+export const PAINTED_LINES: readonly CourtLine[] = COURT_LINES.slice(0, -1);
+
+/** The y of the 4 lines painted across the court, and the x of the 5 painted along it */
+export const ACROSS_LINES: readonly number[] = [0, SERVICE_NEAR, SERVICE_FAR, LENGTH];
+export const ALONG_LINES: readonly number[] = [
+  0,
+  SINGLES_LEFT,
+  CENTRE,
+  SINGLES_RIGHT,
+  DOUBLES_WIDTH,
+];
+
+/** The court's measures the detection needs */
+export const COURT = {
+  length: LENGTH,
+  width: DOUBLES_WIDTH,
+  net: NET,
+  serviceNear: SERVICE_NEAR,
+  serviceFar: SERVICE_FAR,
+  centre: CENTRE,
+} as const;
+
 /** Which rectangle of the court the 4 points are placed on */
 export type Reference = 'doubles' | 'singles' | 'service';
 

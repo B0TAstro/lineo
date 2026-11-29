@@ -1,11 +1,11 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BallHud, BallTrackOverlay, useLiveBallTrack } from '@/features/ball-tracking';
-import { useCourtCalibration } from '@/features/court';
+import { type Calibration, useCourtCalibration, useCourtFinder } from '@/features/court';
 import { useClipRecorder, useClipsFromLog, useMatchCamera } from '@/features/recording';
 import { outcomeEvents, ReplayScreen, useVarReplay, varSummary } from '@/features/replay';
 import { type PointControls, ScoreDisplay } from '@/features/score';
@@ -17,7 +17,14 @@ import { Button } from '@/shared/ui/Button';
 import { IconButton } from '@/shared/ui/IconButton';
 import { MessageScreen } from '@/shared/ui/MessageScreen';
 import { colors, fonts, space } from '@/shared/ui/theme';
-import { roleLabel, setScores, type SideId, sideName, toMatchSetup } from '@/sports/tennis';
+import {
+  roleLabel,
+  setScores,
+  type SideId,
+  sideName,
+  terrainOf,
+  toMatchSetup,
+} from '@/sports/tennis';
 
 import { MatchControls } from './MatchControls';
 import { MatchEndScreen } from './MatchEndScreen';
@@ -39,7 +46,9 @@ export function MatchScreen({ session }: { session: MatchSession }) {
   const [liveBallOn, setLiveBallOn] = useState(false);
   // Dev builds only: what Vosk heard, under the status pill (players never see it)
   const [showHeard, setShowHeard] = useState(false);
-  const liveBall = useLiveBallTrack(__DEV__ && liveBallOn, session.form.court);
+  // Where and how the match is played: the ball tracking and the court detection are set from it
+  const terrain = useMemo(() => terrainOf(session.form), [session.form]);
+  const liveBall = useLiveBallTrack(__DEV__ && liveBallOn, terrain);
   const camera = useMatchCamera(liveBall.onFrame);
   // This phone's court, placed on its camera image: another camera films another picture
   const court = useCourtCalibration();
@@ -57,12 +66,33 @@ export function MatchScreen({ session }: { session: MatchSession }) {
   // where the OS stops the camera, and while the players pause the match (and the voice with it)
   const matchOver = state.matchWonBy !== undefined;
   const cameraActive = !view.varOpen && appActive && !matchOver && !paused;
-  const { stats, clips } = useClipRecorder(
+  const { stats, clips, lastFile } = useClipRecorder(
     camera.videoOutput,
     camera.running && cameraActive,
     settings.savedPoints,
   );
   useClipsFromLog(log, setup, clips);
+  // The court the finder placed, kept to tell it apart from one placed by hand: Infos says it once
+  const [found, setFound] = useState<Calibration>();
+  const { set: setCourt } = court;
+  const onCourtFound = useCallback(
+    (calibration: Calibration) => {
+      setCourt(calibration);
+      setFound(calibration);
+    },
+    [setCourt],
+  );
+  // The court is found by itself, in the files the camera writes: a first short one a few seconds
+  // into the match, then the one each point ends, until a court is placed (found, or by hand)
+  const courtFinder = useCourtFinder({
+    terrain,
+    enabled: camera.running && cameraActive,
+    calibrated: court.calibration !== undefined,
+    picture: camera.facing,
+    clip: lastFile,
+    askForClip: clips.split,
+    onFound: onCourtFound,
+  });
   const replay = useVarReplay(view, log, clips);
 
   // The voice listens while the camera films. Not during the replay: the players talking in front of it must not count a point
@@ -219,6 +249,8 @@ export function MatchScreen({ session }: { session: MatchSession }) {
           calibration: court.calibration,
           geometry: court.geometry,
           onValidate: court.set,
+          autoFailed: courtFinder.status === 'failed' && !court.calibration,
+          autoFound: found !== undefined && found === court.calibration ? found : undefined,
         }}
         {...(__DEV__ && {
           liveTracking: { on: liveBallOn, onToggle: () => setLiveBallOn(!liveBallOn) },
@@ -267,7 +299,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
           fps={camera.selectedFps ?? settings.fps}
           assistedReading={settings.assistedReading}
           replayStart={settings.replayStart}
-          court={session.form.court}
+          terrain={terrain}
           courtLines={court.geometry}
           sides={[
             { id: a.id, name: sideName(state, a.id), role: roleLabel(state, a.id) },

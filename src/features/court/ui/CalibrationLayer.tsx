@@ -53,6 +53,10 @@ export function CalibrationLayer({
   const [view, setView] = useState({ width: 0, height: 0 });
   const [points, setPoints] = useState<Point[]>(initial ? [...initial.corners] : []);
   const [turns, setTurns] = useState(initial?.turns ?? 0);
+  // A court found by itself may stand on a smaller rectangle than the doubles court (the one whose
+  // 4 corners are in the picture). The points left still stand for its corners: only once they are
+  // all removed are the points placed afresh the doubles court's again
+  const [reference, setReference] = useState(initial?.reference ?? 'doubles');
   const [active, setActive] = useState<number>();
   const [loupe, setLoupe] = useState(false);
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -60,9 +64,7 @@ export function CalibrationLayer({
   const { toView, toPicture } = picture;
 
   const calibration: Calibration | undefined =
-    points.length === 4
-      ? { corners: orderCorners(points), reference: 'doubles', turns }
-      : undefined;
+    points.length === 4 ? { corners: orderCorners(points), reference, turns } : undefined;
   const geometry = calibration && courtGeometry(calibration);
 
   const showLoupe = (on: boolean) => {
@@ -164,7 +166,14 @@ export function CalibrationLayer({
         ]}
       >
         {points.length > 0 ? (
-          <Pill icon="rewind" label="Annuler" onPress={() => setPoints(points.slice(0, -1))} />
+          <Pill
+            icon="rewind"
+            label="Annuler"
+            onPress={() => {
+              setPoints(points.slice(0, -1));
+              if (points.length === 1) setReference('doubles');
+            }}
+          />
         ) : (
           <View />
         )}

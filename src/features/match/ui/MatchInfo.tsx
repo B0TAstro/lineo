@@ -1,6 +1,6 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Camera,
@@ -22,6 +22,9 @@ import { Icon, type IconName } from '@/shared/ui/Icon';
 import { IconButton } from '@/shared/ui/IconButton';
 import { type LinkState, StatusDot } from '@/shared/ui/StatusDot';
 import { colors, fonts, radiusCard, space, type } from '@/shared/ui/theme';
+
+/** How long a note on the court (found, or not found yet) stays */
+const NOTE_MS = 3000;
 
 const VOICE: Record<VoiceStatus, { word: string; state: LinkState | undefined }> = {
   listening: { word: 'Activée', state: 'ok' },
@@ -73,6 +76,10 @@ export function MatchInfo({
     calibration: Calibration | undefined;
     geometry: CourtGeometry | undefined;
     onValidate: (calibration: Calibration) => void;
+    /** The court was looked for and not found: the player is told to place it by hand */
+    autoFailed: boolean;
+    /** The court the app found by itself, while it is the one in place: said once, to be checked */
+    autoFound: Calibration | undefined;
   };
   /** Dev builds only: the replay's ball tracking, live on the camera image (off by default) */
   liveTracking?: { on: boolean; onToggle: () => void };
@@ -84,6 +91,10 @@ export function MatchInfo({
   const insets = useSafeAreaInsets();
   // Placing the court: the preview shows the whole picture (contain), as the recorded clip
   const [calibrating, setCalibrating] = useState(false);
+  // Said each time the panel opens while the court is still not found, then it fades away
+  const sayAutoFailed = useBriefly(open && court.autoFailed, NOTE_MS);
+  // Said the first time the panel opens on a court found by itself: lines to check, not a verdict
+  const sayAutoFound = useOnce(open ? court.autoFound : undefined, NOTE_MS);
   const voice = VOICE[voiceStatus];
   const pointMB = stats.savedCount > 0 ? stats.totalMB / (stats.savedCount + 1) : undefined;
 
@@ -151,6 +162,13 @@ export function MatchInfo({
           <>
             {court.geometry && <CourtLinesOverlay geometry={court.geometry} mode="cover" />}
             {previewOverlay}
+            {sayAutoFailed && (
+              <Note>
+                Court pas encore trouvé : il sera cherché à chaque point.{'\n'}Ou calibrez à la
+                main.
+              </Note>
+            )}
+            {sayAutoFound && <Note>Court détecté.{'\n'}Vérifiez les lignes, ou recalibrez.</Note>}
             <View style={[styles.badge, styles.badgeRec]}>
               <View style={[styles.recDot, !recording && styles.recOff]} />
               <Text style={styles.badgeText}>
@@ -223,6 +241,42 @@ export function MatchInfo({
       ) : null}
     </View>
   );
+}
+
+/** True for `ms` the first time each `key` comes (undefined: nothing to say) */
+function useOnce(key: object | undefined, ms: number) {
+  const [said, setSaid] = useState<object>();
+  useEffect(() => {
+    if (!key || key === said) return;
+    const timer = setTimeout(() => setSaid(key), ms);
+    return () => clearTimeout(timer);
+  }, [key, said, ms]);
+  return key !== undefined && key !== said;
+}
+
+/** A short note in the middle of the camera image, which fades in and out */
+function Note({ children }: { children: ReactNode }) {
+  return (
+    <View pointerEvents="none" style={styles.noteRow}>
+      <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.note}>
+        <Text style={styles.noteText}>{children}</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** True for `ms` each time `on` becomes true */
+function useBriefly(on: boolean, ms: number) {
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setTimeout(() => setOver(true), ms);
+    return () => {
+      clearTimeout(timer);
+      setOver(false);
+    };
+  }, [on, ms]);
+  return on && !over;
 }
 
 function LinkRow({
@@ -313,6 +367,24 @@ const styles = StyleSheet.create({
   recDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger },
   recOff: { backgroundColor: colors.textDim },
   badgeText: { fontFamily: fonts.medium, fontSize: 13, letterSpacing: 0.78, color: colors.text },
+  noteRow: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  note: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, backgroundColor: overlay },
+  noteText: {
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.text,
+    textAlign: 'center',
+  },
   calibrate: {
     position: 'absolute',
     top: 14,

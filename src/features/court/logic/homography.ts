@@ -50,7 +50,7 @@ export function project(h: Homography, { x, y }: Point): Point | undefined {
 }
 
 /** Gaussian elimination on an augmented n×(n+1) matrix */
-function solve(rows: number[][]): number[] | undefined {
+export function solve(rows: number[][]): number[] | undefined {
   const n = rows.length;
   for (let col = 0; col < n; col++) {
     let pivot = col;

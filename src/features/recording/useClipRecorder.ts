@@ -26,6 +26,7 @@ export function useClipRecorder(
     [videoOutput, maxSaved],
   );
   const stats = useSyncExternalStore(clips.stats.subscribe, clips.stats.get);
+  const { segment: lastFile } = useSyncExternalStore(clips.lastFile.subscribe, clips.lastFile.get);
 
   useEffect(() => {
     if (recording) clips.start();
@@ -35,5 +36,5 @@ export function useClipRecorder(
   // Nothing outlives the match: every clip is deleted (GDPR)
   useEffect(() => () => clips.discard(), [clips]);
 
-  return { stats, clips };
+  return { stats, clips, lastFile };
 }
