@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { CourtGeometry } from '@/features/court';
-import type { Court } from '@/sports/tennis';
+import type { Terrain } from '@/sports/tennis';
 
 import { ClipPlayer } from './ClipPlayer';
 import { DecisionPanel, type Side } from './components/DecisionPanel';
@@ -16,8 +16,9 @@ type Props = {
   fps: number;
   /** The setting: the assisted reading card once the point is tracked */
   assistedReading: boolean;
+  trackingShowsCourt: boolean;
   replayStart: 'start' | 'end';
-  court: Court;
+  terrain: Terrain;
   /** This phone's court calibration, if any: for the match's points, not the test videos */
   courtLines: CourtGeometry | undefined;
   sides: readonly [Side, Side];
@@ -38,8 +39,9 @@ export function ReplayScreen({
   initialIndex,
   fps,
   assistedReading,
+  trackingShowsCourt,
   replayStart,
-  court,
+  terrain,
   courtLines,
   sides,
   onOutcome,
@@ -76,9 +78,10 @@ export function ReplayScreen({
       key={clip.key}
       segments={clip.segments}
       fps={clip.fps ?? fps}
-      court={court}
+      terrain={terrain}
       courtLines={devClips ? undefined : courtLines}
       assistedReading={assistedReading}
+      trackingShowsCourt={trackingShowsCourt}
       replayStart={replayStart}
       point={point}
       renderPanel={

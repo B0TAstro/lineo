@@ -38,6 +38,8 @@ export class ClipRecorder {
   private readonly recorder: VideoRecorder;
   private readonly deleteFile: (path: string) => void;
   readonly stats: Store<ClipStats>;
+  /** The file the camera wrote last, for whoever looks into the clips as they come (the court) */
+  readonly lastFile = new Store<{ segment: Segment | undefined }>({ segment: undefined });
   private chain: Promise<unknown> = Promise.resolve();
   private trimTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -45,7 +47,10 @@ export class ClipRecorder {
     this.buffer = new ClipBuffer(maxSaved);
     this.deleteFile = deleteFile;
     this.recorder = createRecorder({
-      onSegment: (segment) => this.delete(this.buffer.addSegment(segment)),
+      onSegment: (segment) => {
+        this.lastFile.set({ segment });
+        this.delete(this.buffer.addSegment(segment));
+      },
       onChange: () => this.refresh(),
     });
     this.stats = new Store(this.readStats());
@@ -78,6 +83,16 @@ export class ClipRecorder {
     });
   }
 
+  /**
+   * Closes the file in progress and starts another, without ending the point: the point then has
+   * two files, played one after the other. For reading what was just filmed while the point goes on
+   */
+  readonly split = () => {
+    this.enqueue(async () => {
+      await this.recorder.cut();
+    });
+  };
+
   /** The proposed point was refused: its file goes back to the point that continues */
   retract() {
     this.enqueue(async () => this.buffer.retract());
@@ -93,6 +108,7 @@ export class ClipRecorder {
   discard() {
     clearInterval(this.trimTimer);
     this.recorder.cancel();
+    this.lastFile.set({ segment: undefined });
     this.delete(this.buffer.clear());
   }
 

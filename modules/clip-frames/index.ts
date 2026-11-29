@@ -23,4 +23,50 @@ export type FrameSize = {
   videoHeight: number;
 };
 
-export default requireNativeModule<ClipFramesModule>('ClipFrames');
+const native = requireNativeModule<ClipFramesModule>('ClipFrames');
+
+/** Thrown to a user of the reader whose turn is over: another one opened it since */
+export class ReaderTakenOver extends Error {
+  constructor() {
+    super('The clip reader was taken over');
+  }
+}
+
+/** The ticket of the last open: its holder owns the native reader */
+let owner = 0;
+/** Native calls run one after the other: an open still running cannot land after a newer one */
+let queue: Promise<unknown> = Promise.resolve();
+const inTurn = <T>(task: () => Promise<T>): Promise<T> => {
+  const next = queue.then(task, task);
+  queue = next.catch(() => undefined);
+  return next;
+};
+
+/**
+ * A user of the one native reader (the replay's ball tracking, the court detection). Opening
+ * takes the reader over: from then on, what an earlier user still asks (a frame, a close) fails
+ * with `ReaderTakenOver` or does nothing, so it never reads nor closes the newer user's clip.
+ */
+export function clipReader(): ClipFramesModule {
+  let ticket = -1;
+  const mine = () => ticket === owner;
+  return {
+    open: (path, startS, endS, maxSide) => {
+      ticket = ++owner;
+      const mineNow = ticket;
+      return inTurn(async () => {
+        if (mineNow !== owner) throw new ReaderTakenOver();
+        return native.open(path, startS, endS, maxSide);
+      });
+    },
+    next: () =>
+      inTurn(async () => {
+        if (!mine()) throw new ReaderTakenOver();
+        return native.next();
+      }),
+    time: () => native.time(),
+    close: () => {
+      if (mine()) native.close();
+    },
+  };
+}

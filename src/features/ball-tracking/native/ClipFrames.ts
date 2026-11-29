@@ -1,4 +1,4 @@
-import ClipFramesModule, { type FrameSize } from '../../../../modules/clip-frames';
+import { clipReader, type FrameSize } from '../../../../modules/clip-frames';
 
 export type { FrameSize };
 
@@ -15,4 +15,5 @@ export interface ClipFrames {
   close(): void;
 }
 
-export const nativeClipFrames: ClipFrames = ClipFramesModule;
+/** The replay's user of the one native reader: the court detection is the other */
+export const nativeClipFrames: ClipFrames = clipReader();

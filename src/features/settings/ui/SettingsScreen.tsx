@@ -5,15 +5,22 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/shared/ui/IconButton';
+import { useFreeOrientation } from '@/shared/ui/orientation';
 import { ScreenTitle } from '@/shared/ui/ScreenTitle';
 import { colors, fonts, radius, space, type } from '@/shared/ui/theme';
 import { Toggle } from '@/shared/ui/Toggle';
 
 import { SelectRow } from './SelectRow';
-import { FPS_CHOICES, REPLAY_START_CHOICES, SAVED_POINTS_CHOICES } from '../logic/settings';
+import {
+  FPS_CHOICES,
+  REPLAY_START_CHOICES,
+  SAVED_POINTS_CHOICES,
+  TRACKING_CHOICES,
+} from '../logic/settings';
 import { appSettings, useSettings } from '../useSettings';
 
 const REPLAY_START_LABELS = { start: 'Au début du point', end: 'Sur la fin du point' } as const;
+const TRACKING_LABELS = { 'ball-court': 'La balle et le terrain', ball: 'La balle seule' } as const;
 
 /** UI only: the videos always go at the end of the match, the other choices are not built yet */
 const VIDEO_DELETION = [
@@ -36,6 +43,8 @@ export function SettingsScreen({
   onClose?: () => void;
 } = {}) {
   const settings = useSettings();
+  // Over a match, read in hand: it turns with the phone, and the match is landscape again after
+  useFreeOrientation(duringMatch === true);
   const update = (changes: Parameters<typeof appSettings.update>[0]) => appSettings.update(changes);
 
   return (
@@ -98,6 +107,15 @@ export function SettingsScreen({
               label: REPLAY_START_LABELS[start],
             }))}
             onChange={(replayStart) => update({ replayStart })}
+          />
+          <SelectRow
+            label="Le suivi de balle montre"
+            value={settings.tracking}
+            options={TRACKING_CHOICES.map((tracking) => ({
+              value: tracking,
+              label: TRACKING_LABELS[tracking],
+            }))}
+            onChange={(tracking) => update({ tracking })}
             last
           />
         </Group>
