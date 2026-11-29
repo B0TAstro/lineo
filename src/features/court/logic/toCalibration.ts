@@ -57,6 +57,9 @@ export function toCalibration(
   if (!points) return undefined;
   // The points come in the court's order; the calibration keeps them in the picture's order and
   // says by how many quarters the two differ
+  // The court drawn from these points is the doubles one (`courtGeometry`): each of its corners
+  // must be in front of the camera, or the calibration would be refused once handed over
+  if (REFERENCE_CORNERS.doubles.some((corner) => !project(h, corner))) return undefined;
   const corners = orderCorners(points);
   const turns = points.indexOf(corners[0] as Point);
   return { corners, reference, turns };

@@ -6,13 +6,13 @@ import { detectCourt } from './logic/detectCourt';
 import type { ReadStills } from './native/ClipStills';
 import type { CreateLineMask } from './native/OpenCvLineMask';
 
-/** A file the camera has finished writing */
-export type CourtClip = { path: string; durationS: number };
+/** A file the camera has finished writing; `startedAt`: when it started (`Date.now()`) */
+export type CourtClip = { path: string; durationS: number; startedAt: number };
 
 export type CourtFinderState = {
   /** `failed`: the last clip looked at showed no court that could be trusted */
   status: 'waiting' | 'searching' | 'found' | 'failed';
-  /** Clips looked at since the last reset */
+  /** Clips looked at since the camera last changed */
   attempts: number;
 };
 
@@ -21,6 +21,9 @@ const START: CourtFinderState = { status: 'waiting', attempts: 0 };
 const STILLS = 9;
 /** Fewer pictures than this were read: the clip is not judged */
 const MIN_STILLS = 3;
+
+/** Thrown into a search that was dropped: it stops at its next pause */
+class Dropped extends Error {}
 
 /** What the finder is built with: the clip reader, the pixels (OpenCV), the settings, and a pause */
 export type CourtFinderDeps = {
@@ -43,12 +46,20 @@ export class CourtFinder {
   /** Changes when a search is dropped: what it finds afterwards is ignored */
   private run = 0;
   private lastPath: string | undefined;
+  /** The camera filming (front, back), and since when: clips started earlier are another picture */
+  private picture: string | undefined;
+  private since = Number.NEGATIVE_INFINITY;
 
   constructor(private readonly deps: CourtFinderDeps) {}
 
   /** The court in this clip; undefined when none is found, or when the clip is not looked at */
-  readonly lookAt = async ({ path, durationS }: CourtClip): Promise<Calibration | undefined> => {
+  readonly lookAt = async ({
+    path,
+    durationS,
+    startedAt,
+  }: CourtClip): Promise<Calibration | undefined> => {
     if (this.store.get().status === 'searching' || path === this.lastPath) return undefined;
+    if (startedAt < this.since) return undefined;
     this.lastPath = path;
     const run = ++this.run;
     const dropped = () => run !== this.run;
@@ -68,9 +79,16 @@ export class CourtFinder {
         dropped,
       );
       const picture = !dropped() && read >= MIN_STILLS ? mask.finish() : undefined;
-      if (picture) calibration = await detectCourt(picture, this.deps.config, this.deps.breathe);
+      // The search is long: dropped meanwhile, it stops at its next pause instead of running on
+      const breathe = async () => {
+        if (dropped()) throw new Dropped();
+        await this.deps.breathe();
+        if (dropped()) throw new Dropped();
+      };
+      if (picture) calibration = await detectCourt(picture, this.deps.config, breathe);
     } catch (e) {
-      console.warn('Court detection failed', e);
+      // Dropped, or the replay took the reader over: not a failure
+      if (!dropped()) console.warn('Court detection failed', e);
     } finally {
       mask.release();
     }
@@ -89,8 +107,16 @@ export class CourtFinder {
     this.store.set({ status: 'waiting' });
   };
 
-  /** The camera changed: what was found or missed before says nothing about the new picture */
-  readonly reset = () => {
+  /**
+   * The camera filming. When it changes (front, back), what was found or missed before says
+   * nothing about the new picture: everything starts again, and the clips it filmed are ignored
+   */
+  readonly showing = (picture: string) => {
+    if (picture === this.picture) return;
+    const first = this.picture === undefined;
+    this.picture = picture;
+    if (first) return;
+    this.since = Date.now();
     this.run++;
     this.store.set(START);
   };

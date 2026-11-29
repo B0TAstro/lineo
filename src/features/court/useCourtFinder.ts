@@ -52,7 +52,10 @@ export function useCourtFinder({
   const state = useSyncExternalStore(finder.store.subscribe, finder.store.get);
   const looking = enabled && !calibrated;
 
-  useEffect(() => finder.reset(), [finder, picture]);
+  useEffect(() => finder.showing(picture), [finder, picture]);
+  // Leaving the match: a search in progress stops, and its court is never handed over. Apart
+  // from the clip effect below, so that a newer clip does not throw away a search that holds
+  useEffect(() => () => finder.drop(), [finder]);
 
   // The first look: a point may be minutes away, so the camera closes a short file now. The
   // point it belongs to then has two files, played one after the other
@@ -72,10 +75,11 @@ export function useCourtFinder({
     if (!clip) return;
     // A search dropped since (replay, pause, other camera) gives nothing back: no need to
     // cancel here, and a newer clip arriving must not throw away the court this one shows
+    // A clip that came during a search is looked at once the finder is idle again: `status`
     void finder.lookAt(clip).then((calibration) => {
       if (calibration) onFound(calibration);
     });
-  }, [finder, looking, clip, onFound]);
+  }, [finder, looking, clip, onFound, state.status]);
 
   return state;
 }

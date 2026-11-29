@@ -76,6 +76,8 @@ export const createOpenCvLineMask: CreateLineMask = (config) => {
     OpenCV.cvtColor(rgb, grey, ColorConversionCodes.COLOR_RGB2GRAY);
     OpenCV.morphologyEx(grey, hat, MorphTypes.MORPH_TOPHAT, kernel);
     OpenCV.threshold(hat, hat, config.brighterBy, 1, ThresholdTypes.THRESH_BINARY);
+    // A new matrix holds whatever was in memory: the votes start at zero with the first picture
+    if (count === 0) OpenCV.subtract(hat, hat, votes);
     OpenCV.add(votes, hat, votes);
     count++;
     rgb.release();
