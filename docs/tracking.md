@@ -8,7 +8,7 @@ Image pour les slides : [`images/tracking.png`](images/tracking.png) (`npm run d
 %%{init: {'theme':'base','flowchart':{'wrappingWidth':460},'themeVariables':{'fontFamily':'Helvetica, Arial','fontSize':'15px','primaryColor':'#FFFFFF','primaryTextColor':'#0A0A0A','primaryBorderColor':'#161816','lineColor':'#0A0A0A','clusterBkg':'#F5F6F4','clusterBorder':'#161816'}}}%%
 flowchart TB
   REPLAY["🎬 <b>Replay d'un point</b> · interrupteur « Tracking » allumé<br/>le temps à l'écran est <b>t</b>"]
-  COURT["🎾 <b>Terrain de la session</b><br/>lieu + surface → réglages<br/><i>ballConfigFor</i>"]
+  COURT["🎾 <b>Terrain de la session</b><br/>lieu + surface + format → réglages<br/><i>trackingConfig</i>"]
 
   subgraph LIRE["1 · Lire les images · module natif clip-frames"]
     direction LR
@@ -91,7 +91,7 @@ Tout est dans `src/features/ball-tracking/`.
 | `native/ClipFrames.ts` | Les images d'un fichier (module natif `modules/clip-frames`) |
 | `native/OpenCvDetector.ts` | Étape 2, le seul fichier qui touche à OpenCV |
 | `logic/trackClip.ts` | Étape 3 : `withoutResidents` → `findArcs` → `linkArcs` |
-| `logic/ballConfig.ts`, `logic/ballConfigFor.ts` | Les réglages, et ce qu'un terrain y change |
+| `logic/ballConfig.ts`, `logic/trackingConfig.ts` | Les réglages, et ce qu'un terrain (lieu, surface, format) y change |
 | `ui/BallTrackOverlay.tsx`, `ui/BallHud.tsx` | Étape 4 : le calque et le bandeau |
 
 Tout tourne sur le téléphone. `logic/` est du TypeScript pur : il ne dépend ni de React ni d'OpenCV.
@@ -111,5 +111,5 @@ Mettre en pause et avancer image par image, puis regarder le bandeau.
 
 - La balle contre un joueur, au moment de la frappe, n'est pas détectée ; le suivi fait le pont entre les deux vols.
 - Une balle devant le ciel ou un mur clair n'est pas « plus claire qu'avant et après » : elle disparaît.
-- Les réglages sont mesurés sur une seule vidéo (dur, extérieur, 30 images par seconde). Les autres terrains gardent ces réglages tant qu'ils n'ont pas été mesurés.
+- Les réglages sont mesurés sur une seule vidéo (dur, extérieur, 30 images par seconde). Un terrain (lieu, surface, format) n'y change quelque chose (`logic/trackingConfig.ts`) qu'une fois mesuré sur une vidéo de ce terrain : aujourd'hui aucun.
 - Le mode « Balle live » (dev seulement) utilise encore l'ancien suivi image par image (filtre de Kalman) : il sert à régler la détection sur le court, pas à suivre.
