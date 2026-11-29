@@ -71,7 +71,7 @@ flowchart TB
 
 **3 · Lire sur le court.** Le point de l'image devient des centimètres au sol par la calibration, à l'envers. C'est valable pour un rebond et seulement pour lui : une balle en vol n'est pas au sol. La distance est prise à la limite la plus proche : les deux lignes de fond, et les lignes de côté du simple ou du double selon la session. La balle est bonne si elle touche la ligne. La marge d'erreur additionne trois erreurs en pixels (le centre de la balle, la position des lignes, l'écart entre les deux vols) et les convertit en centimètres par l'échelle du court à cet endroit. Le pourcentage est la probabilité que la vraie distance soit dehors.
 
-**4 · La carte.** Tant que le point n'est pas lu jusqu'au bout, une pastille dit « Lecture assistée en cours ». Ensuite la carte s'ouvre ; le joueur peut la replier en pastille. Le rebond lu est le dernier que le temps à l'écran a dépassé : avancer ou reculer dans le point passe d'un rebond à l'autre. Sans lecture possible, la carte dit pourquoi (court non placé, aucun rebond trouvé) au lieu d'un chiffre.
+**4 · La carte.** Tant que le point n'est pas lu jusqu'au bout, une pastille dit « Lecture assistée en cours ». Ensuite la carte s'ouvre ; le joueur peut la replier en pastille. Le rebond lu est celui dont la marque est à l'écran : ce sont les joueurs qui le choisissent, avec les boutons ◀ ▶ qui sautent d'un rebond au suivant. Une frappe prise pour un rebond se voit sous sa lecture. Sans lecture possible, la carte dit pourquoi (court non placé, aucun rebond trouvé) au lieu d'un chiffre.
 
 ## Lire la carte
 
@@ -88,6 +88,6 @@ flowchart TB
 
 - Un téléphone ne lit que sa moitié de court : dans la moitié lointaine, la balle fait 1 à 2 px derrière le filet et n'est pas suivie.
 - Frappe et rebond ne se distinguent pas à coup sûr depuis l'image : sur 9 marques vérifiées, 6 vrais rebonds, 1 caché par le filet, 2 frappes.
-- Les valeurs de départ de la marge (1,5 px pour la balle, 2 px pour le court) ne sont pas mesurées : il faudrait un clip où la position réelle d'un rebond est connue.
+- Les valeurs de départ de la marge (1,5 px pour la balle, 3 px pour le court, prudent) ne sont pas mesurées : le protocole de mesure est dans CLAUDE.md.
 - Les carrés de service ne sont pas jugés : la limite d'un service dépend de qui sert et de quel bout, ce que l'image ne dit pas.
 - Testé sur 5 captures d'écran de matchs à environ 30 images par seconde, sans son. Aucun clip filmé par l'app.
