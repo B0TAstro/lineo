@@ -29,6 +29,7 @@ export function trackClip(
     const seen = new Map(arc.hits.map((hit) => [hit.frame, hit.candidate]));
     let radius = arc.hits[0]?.candidate.r ?? 0;
     let missed = 0;
+    const flight = frames[first]?.t ?? 0;
     for (let frame = first; frame <= last; frame++) {
       const t = frames[frame]?.t;
       if (t === undefined) continue;
@@ -46,6 +47,7 @@ export function trackClip(
         ay: 2 * arc.y.c,
         state: blob ? 'detected' : 'predicted',
         missed,
+        flight,
       });
     }
   }

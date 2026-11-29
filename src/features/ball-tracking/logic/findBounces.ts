@@ -42,8 +42,8 @@ export function findBounces(points: readonly BallPoint[], aspect: number): Bounc
   const flights: Flight[] = [];
   for (const point of points) {
     const flight = flights.at(-1);
-    // One parabola has one acceleration: a change of it is the next flight
-    if (flight && flight.last.ax === point.ax && flight.last.ay === point.ay) flight.last = point;
+    // Points of one flight share its start (`flight`): a change of it is the next flight
+    if (flight && flight.last.flight === point.flight) flight.last = point;
     else flights.push({ first: point, last: point });
   }
 
