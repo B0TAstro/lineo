@@ -1,10 +1,12 @@
 import type { CourtImage } from './OpenCvLineMask';
-import ClipFramesModule from '../../../../modules/clip-frames';
+import { clipReader } from '../../../../modules/clip-frames';
 
 /** Long side of the pictures the court is looked for in: the size the settings were measured at */
 const SIDE = 1280;
 /** A window this long after each time always holds a frame, at 30 or 60 fps */
 const WINDOW_S = 0.25;
+/** The court's user of the one native reader: the replay's ball tracking takes it over at once */
+const reader = clipReader();
 
 /**
  * Reads still pictures of a clip, upright, at the times asked (seconds from the start of the
@@ -21,18 +23,17 @@ export type ReadStills = (
 ) => Promise<void>;
 
 export const readClipStills: ReadStills = async (path, times, onStill, stopped) => {
-  for (const time of times) {
-    if (stopped()) return;
-    const { width, height } = await ClipFramesModule.open(path, time, time + WINDOW_S, SIDE);
-    let pixels: ArrayBuffer;
-    try {
-      pixels = await ClipFramesModule.next();
-    } finally {
-      // Stopped meanwhile: the reader may be the replay's already, it is left alone (opening it
-      // again closes this one). Otherwise it is closed, even when the picture failed
-      if (!stopped()) ClipFramesModule.close();
+  try {
+    for (const time of times) {
+      if (stopped()) return;
+      const { width, height } = await reader.open(path, time, time + WINDOW_S, SIDE);
+      if (stopped()) return;
+      const pixels = await reader.next();
+      if (stopped()) return;
+      if (pixels.byteLength === width * height * 3) onStill({ pixels, width, height });
     }
-    if (stopped()) return;
-    if (pixels.byteLength === width * height * 3) onStill({ pixels, width, height });
+  } finally {
+    // Does nothing once another user opened the reader
+    reader.close();
   }
 };
