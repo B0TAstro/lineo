@@ -10,6 +10,8 @@ export type Settings = {
   assistedReading: boolean;
   /** Where the replay opens: the start of the point, or its last second (where the call is) */
   replayStart: 'start' | 'end';
+  /** What the ball tracking shows: the ball and the calibrated court's lines, or the ball alone */
+  tracking: 'ball-court' | 'ball';
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -18,11 +20,13 @@ export const DEFAULT_SETTINGS: Settings = {
   voice: true,
   assistedReading: true,
   replayStart: 'start',
+  tracking: 'ball-court',
 };
 
 export const FPS_CHOICES = [60, 30] as const;
 export const SAVED_POINTS_CHOICES = [1, 2, 3] as const;
 export const REPLAY_START_CHOICES = ['start', 'end'] as const;
+export const TRACKING_CHOICES = ['ball-court', 'ball'] as const;
 
 const oneOf = <T>(choices: readonly T[], value: unknown, fallback: T): T =>
   choices.includes(value as T) ? (value as T) : fallback;
@@ -44,5 +48,6 @@ export function parseSettings(text: string | undefined): Settings {
         ? saved.assistedReading
         : DEFAULT_SETTINGS.assistedReading,
     replayStart: oneOf(REPLAY_START_CHOICES, saved.replayStart, DEFAULT_SETTINGS.replayStart),
+    tracking: oneOf(TRACKING_CHOICES, saved.tracking, DEFAULT_SETTINGS.tracking),
   };
 }

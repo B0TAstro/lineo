@@ -15,3 +15,15 @@ export function useOrientation(orientation: 'portrait' | 'landscape') {
     return () => void lockAsync(OrientationLock.PORTRAIT_UP);
   }, [orientation]);
 }
+
+/**
+ * Over a landscape session, a screen read in hand (the settings): it turns with the phone while
+ * `on`, then the session is landscape again
+ */
+export function useFreeOrientation(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    void lockAsync(OrientationLock.DEFAULT);
+    return () => void lockAsync(OrientationLock.LANDSCAPE);
+  }, [on]);
+}

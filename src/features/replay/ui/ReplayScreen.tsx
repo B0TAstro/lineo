@@ -16,6 +16,7 @@ type Props = {
   fps: number;
   /** The setting: the assisted reading card once the point is tracked */
   assistedReading: boolean;
+  trackingShowsCourt: boolean;
   replayStart: 'start' | 'end';
   terrain: Terrain;
   /** This phone's court calibration, if any: for the match's points, not the test videos */
@@ -38,6 +39,7 @@ export function ReplayScreen({
   initialIndex,
   fps,
   assistedReading,
+  trackingShowsCourt,
   replayStart,
   terrain,
   courtLines,
@@ -79,6 +81,7 @@ export function ReplayScreen({
       terrain={terrain}
       courtLines={devClips ? undefined : courtLines}
       assistedReading={assistedReading}
+      trackingShowsCourt={trackingShowsCourt}
       replayStart={replayStart}
       point={point}
       renderPanel={

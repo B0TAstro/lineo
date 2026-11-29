@@ -298,6 +298,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
           initialIndex={replay.initialIndex}
           fps={camera.selectedFps ?? settings.fps}
           assistedReading={settings.assistedReading}
+          trackingShowsCourt={settings.tracking === 'ball-court'}
           replayStart={settings.replayStart}
           terrain={terrain}
           courtLines={court.geometry}

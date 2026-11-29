@@ -35,6 +35,7 @@ export function ClipPlayer({
   terrain,
   courtLines,
   assistedReading,
+  trackingShowsCourt,
   replayStart,
   point,
   renderPanel,
@@ -46,11 +47,14 @@ export function ClipPlayer({
   /** The terrain of the session: the ball tracking takes its settings from it */
   terrain: Terrain;
   /**
-   * The court as this phone calibrated it, if it did: its lines over the video
+   * The court as this phone calibrated it, if it did: its lines over the video, with the ball
+   * tracking
    */
   courtLines: CourtGeometry | undefined;
   /** The setting: shows the assisted reading card once the point is tracked */
   assistedReading: boolean;
+  /** From the settings: the tracking draws the calibrated court's lines with the ball */
+  trackingShowsCourt: boolean;
   /** From the settings: the start of the point, or its last second */
   replayStart: 'start' | 'end';
   point: PointNav;
@@ -78,7 +82,6 @@ export function ClipPlayer({
   const [timeS, setTimeS] = useState(initial.t);
   const peaks = useSoundPeaks(timeline);
   const ball = useBallTrack(timeline, timeS, terrain);
-  const [linesOn, setLinesOn] = useState(true);
   const bounces = useMemo(() => bounceMarks(ball.points, peaks), [ball.points, peaks]);
   const [readingOpen, setReadingOpen] = useState(true);
 
@@ -225,7 +228,9 @@ export function ClipPlayer({
               onEnd={() => onSegmentEnd(index)}
             />
           ))}
-          {courtLines && linesOn && <CourtLinesOverlay geometry={courtLines} mode="contain" />}
+          {courtLines && ball.on && trackingShowsCourt && (
+            <CourtLinesOverlay geometry={courtLines} mode="contain" />
+          )}
           {ball.on && ball.video && (
             <BallTrackOverlay
               points={ball.points}
@@ -305,8 +310,6 @@ export function ClipPlayer({
                 onToggleMute={tool(() => setMuted(!muted))}
                 rate={rate}
                 onNextRate={tool(() => setRate(nextRate(rate)))}
-                lines={courtLines ? linesOn : undefined}
-                onToggleLines={tool(() => setLinesOn(!linesOn))}
               />
             </View>
           </View>
