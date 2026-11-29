@@ -59,6 +59,8 @@ export const COURT = {
   serviceNear: SERVICE_NEAR,
   serviceFar: SERVICE_FAR,
   centre: CENTRE,
+  singlesLeft: SINGLES_LEFT,
+  singlesRight: SINGLES_RIGHT,
 } as const;
 
 /** Which rectangle of the court the 4 points are placed on */

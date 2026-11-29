@@ -1,51 +1,59 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Rect } from 'react-native-svg';
 
+import type { AssistedReading as Reading, BoundaryLine } from '@/features/court';
 import { Icon } from '@/shared/ui/Icon';
 import { colors, fonts } from '@/shared/ui/theme';
-
-/** What the assisted reading says about the disputed bounce. Never a verdict, always its doubt */
-export type Reading = {
-  /** 0..1: how sure the reading is that the ball was out */
-  outShare: number;
-  bounce: string;
-  line: string;
-  margin: string;
-};
-
-/**
- * UI only: the in / out reading arrives with v0.9 (court lines, bounce, margin of error). Until
- * then a release build shows dashes, and a dev build the mockup's figures, marked "Aperçu", to
- * check the design: the app must never show a made-up figure to players
- */
-const PREVIEW: Reading | undefined = __DEV__
-  ? { outShare: 0.7, bounce: '4 cm à l’extérieur', line: 'de côté', margin: '± 9 cm' }
-  : undefined;
 
 /** Between 40 and 60 %, the reading says it cannot tell (design.md §5.7) */
 const UNSURE = { from: 0.4, to: 0.6 };
 const GAUGE = { width: 208, height: 14 };
+
+const LINE: Record<BoundaryLine, string> = { sideline: 'de côté', baseline: 'de fond' };
+/** « 4 cm à l’extérieur »: beyond the line's outer edge, or short of it */
+const distance = (outBy: number) =>
+  `${Math.round(Math.abs(outBy))} cm ${outBy > 0 ? 'à l’extérieur' : 'à l’intérieur'}`;
 
 const verdictWord = (share: number) =>
   share >= UNSURE.to ? 'dehors' : share <= UNSURE.from ? 'dedans' : 'incertain';
 const percent = (share: number) => Math.round((share >= 0.5 ? share : 1 - share) * 100);
 
 /**
- * Over the replay once the whole point has been tracked: how sure the reading is that the ball was
- * out, the gauge from in to out, and the figures behind it. Closed, it folds into a small pill
+ * The assisted reading over the replay, in three states (design: Match · Replay, lecture assistée):
+ * 1. `pending`: a small pill, « en cours », while the point has not been read to its end;
+ * 2. open: how likely the ball was out, the gauge from in to out, and the figures behind it;
+ * 3. folded by the player into a pill, to give the picture its room back.
+ * With no reading to show (no court placed, no bounce found), the card says why instead of a
+ * figure: the app never shows a number it did not work out.
  */
 export function AssistedReading({
+  pending,
+  reading,
+  missing,
   open,
   onOpen,
   onClose,
 }: {
+  /** The point is still being read: nothing to show yet */
+  pending: boolean;
+  reading: Reading | undefined;
+  /** Why there is no reading, once the point has been read */
+  missing: string;
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
 }) {
-  const reading = PREVIEW;
+  if (pending) {
+    return (
+      <View style={styles.pill} accessibilityLabel="Lecture assistée en cours">
+        <Icon name="sparkle" size={16} color={colors.accent} />
+        <Text style={styles.pillText}>Lecture assistée en cours…</Text>
+      </View>
+    );
+  }
+
   const headline = reading ? `${percent(reading.outShare)} %` : '— %';
-  const word = reading ? verdictWord(reading.outShare) : 'à venir';
+  const word = reading ? verdictWord(reading.outShare) : '';
 
   if (!open) {
     return (
@@ -56,9 +64,7 @@ export function AssistedReading({
         style={styles.pill}
       >
         <Icon name="sparkle" size={16} color={colors.accent} />
-        <Text style={styles.pillText}>
-          {headline} {word}
-        </Text>
+        <Text style={styles.pillText}>{reading ? `${headline} ${word}` : 'Pas de lecture'}</Text>
         <Icon name="chevronRight" size={16} />
       </Pressable>
     );
@@ -69,7 +75,6 @@ export function AssistedReading({
       <View style={styles.head}>
         <Icon name="sparkle" size={16} color={colors.accent} />
         <Text style={styles.section}>Lecture assistée</Text>
-        {reading && <Text style={styles.preview}>Aperçu</Text>}
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
@@ -96,9 +101,18 @@ export function AssistedReading({
       </View>
 
       <View style={styles.rule} />
-      <Figure label="Rebond" value={reading?.bounce ?? '—'} />
-      <Figure label="Ligne" value={reading?.line ?? '—'} />
-      <Figure label="Marge d’erreur" value={reading?.margin ?? '—'} />
+      {reading ? (
+        <>
+          <Figure label="Rebond" value={distance(reading.outBy)} />
+          <Figure label="Ligne" value={LINE[reading.line]} />
+          <Figure
+            label="Marge d’erreur"
+            value={`± ${Math.max(1, Math.round(reading.margin))} cm`}
+          />
+        </>
+      ) : (
+        <Text style={styles.missing}>{missing}</Text>
+      )}
     </View>
   );
 }
@@ -165,16 +179,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: colors.accent,
   },
-  preview: {
-    fontFamily: fonts.medium,
-    fontSize: 10,
-    color: colors.onAccent,
-    backgroundColor: colors.warning,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
   close: {
     width: 28,
     height: 28,
@@ -193,6 +197,7 @@ const styles = StyleSheet.create({
   figure: { flexDirection: 'row', justifyContent: 'space-between' },
   figureLabel: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim },
   figureValue: { fontFamily: fonts.regular, fontSize: 12, color: colors.text },
+  missing: { fontFamily: fonts.light, fontSize: 12, lineHeight: 17, color: colors.textDim },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
