@@ -30,10 +30,13 @@ const PIXEL = 1 / 1280;
 /**
  * How well a bounce is placed in the picture, in pixels, before the court comes in. The ball's
  * centre: the middle of a blob a few pixels wide. The court: its lines are fitted to a pixel or
- * two near the camera. Starting values, not measured: no clip with a known bounce yet.
+ * two near the camera. Starting values, not measured: no clip with a known bounce yet. The court
+ * is taken at 3 px, not 2, until measured: too small a margin would make the likelihood sound
+ * surer than the picture is (a court found is fitted to a pixel or two, one placed by hand often
+ * less well)
  */
 const BALL_PX = 1.5;
-const COURT_PX = 2;
+const COURT_PX = 3;
 /** The likelihood shown stops this far from 0 and from 1 */
 const LEAST = 0.01;
 
