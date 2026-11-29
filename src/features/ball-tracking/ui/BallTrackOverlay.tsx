@@ -6,7 +6,7 @@ import { colors } from '@/shared/ui/theme';
 
 import { BALL_CONFIG } from '../logic/ballConfig';
 import type { BallPoint } from '../logic/ballPoint';
-import type { BounceMark } from '../logic/bounceMarks';
+import { type BounceMark, onScreen } from '../logic/bounceMarks';
 
 /**
  * A point closer than this to the time on screen is the ball "now": while the replay plays, the
@@ -17,9 +17,6 @@ const NOW_TOLERANCE_S = 0.1;
 const MAX_GAP_S = 0.1;
 /** The sphere never gets smaller than this, so it stays visible on a ball far away */
 const MIN_RADIUS = 6;
-/** A bounce mark shows from just before its moment and stays this long after it */
-const MARK_EARLY_S = 0.05;
-const MARK_STAYS_S = 1.2;
 /** The mark on the ground at a bounce (Figma: 64 × 28 around a ball of 14) */
 const MARK = { rx: 32, ry: 14, ball: 6 };
 
@@ -56,9 +53,7 @@ export function BallTrackOverlay({
   const last = past.at(-1);
   const now = last && timeS - last.t <= NOW_TOLERANCE_S ? last : undefined;
   const trail = now ? recentTrail(past, BALL_CONFIG.trailLength) : [];
-  const marks = bounces.filter(
-    (mark) => timeS >= mark.t - MARK_EARLY_S && timeS <= mark.t + MARK_STAYS_S,
-  );
+  const marks = bounces.filter((mark) => onScreen(mark, timeS));
 
   return (
     <View

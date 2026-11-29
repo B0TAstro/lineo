@@ -30,3 +30,18 @@ export function bounceMarks(
     heard: peaks.some((peak) => Math.abs(peak - t) <= SAME_MOMENT_S),
   }));
 }
+
+/** A mark shows from just before its moment and stays this long after it */
+const MARK_EARLY_S = 0.05;
+const MARK_STAYS_S = 1.2;
+
+/** Whether a mark is on screen at this time: the drawing and the reading go by the same rule */
+export const onScreen = (mark: BounceMark, timeS: number) =>
+  timeS >= mark.t - MARK_EARLY_S && timeS <= mark.t + MARK_STAYS_S;
+
+/**
+ * The bounce the players have in front of them: the latest whose mark is on screen. The reading
+ * is about that one only, never one the app picked elsewhere in the point
+ */
+export const markOnScreen = (marks: readonly BounceMark[], timeS: number) =>
+  marks.filter((mark) => onScreen(mark, timeS)).at(-1);

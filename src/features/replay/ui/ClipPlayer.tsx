@@ -8,6 +8,7 @@ import {
   BallHud,
   BallTrackOverlay,
   bounceMarks,
+  markOnScreen,
   type PointTracks,
   useBallTrack,
 } from '@/features/ball-tracking';
@@ -35,8 +36,6 @@ import { Seekbar } from './components/Seekbar';
 /** Opened on the end of the point: this long before it (the end is what players argue about) */
 const START_BEFORE_END_SECONDS = 1;
 /** A jump to a sound peak lands this long before it */
-/** A bounce is read from this long before its moment: the mark is already on screen */
-const READ_LEAD_S = 0.05;
 const PEAK_LEAD_SECONDS = 0.15;
 
 /**
@@ -106,14 +105,15 @@ export function ClipPlayer({
     () => bounceMarks(ball.points, peaks, aspect),
     [ball.points, peaks, aspect],
   );
-  // The bounce read is the last one the time on screen has passed (the last of the point before
-  // any): moving through the point moves the reading from one bounce to the next
+  // The bounce read is the one whose mark is on screen: the players pick it, by moving through the
+  // point (◀ ▶ jump from one to the next), the app never picks one elsewhere. A hit taken for a
+  // bounce shows at once on the video, under its reading
   const format = formatOf(terrain);
-  const reading = useMemo(() => {
-    const read =
-      bounces.filter((bounce) => bounce.t <= timeS + READ_LEAD_S).at(-1) ?? bounces.at(-1);
-    return calibration && read ? readOnCourt(calibration, format, read, aspect) : undefined;
-  }, [bounces, timeS, calibration, format, aspect]);
+  const shown = markOnScreen(bounces, timeS);
+  const reading = useMemo(
+    () => (calibration && shown ? readOnCourt(calibration, format, shown, aspect) : undefined),
+    [calibration, shown, format, aspect],
+  );
   const [readingOpen, setReadingOpen] = useState(true);
 
   const setTime = (t: number) => {
@@ -135,9 +135,16 @@ export function ClipPlayer({
 
   const stepFrame = (direction: 1 | -1) => pauseAt(timeRef.current + direction / fps);
 
-  /** Pauses just before the next (or previous) loud sound: a hit, a bounce, or anything else */
+  /**
+   * Pauses on the next (or previous) moment worth a look: just before a loud sound (a hit, a
+   * bounce, or anything else), or on a probable bounce, where its mark and its reading show
+   */
   const jumpToPeak = (direction: 1 | -1) => {
-    const target = stopBeforePeak(peaks, timeRef.current, direction, PEAK_LEAD_SECONDS);
+    const moments = [
+      ...peaks.map((t) => Math.max(0, t - PEAK_LEAD_SECONDS)),
+      ...bounces.map((bounce) => bounce.t),
+    ].sort((a, b) => a - b);
+    const target = stopBeforePeak(moments, timeRef.current, direction, 0);
     if (target !== undefined) pauseAt(target);
   };
 
@@ -309,7 +316,7 @@ export function ClipPlayer({
           <View style={styles.center} pointerEvents="box-none">
             <PlayerControls
               playing={playing}
-              hasPeaks={peaks.length > 0}
+              hasPeaks={peaks.length > 0 || bounces.length > 0}
               onTogglePlay={onTogglePlay}
               onStepFrame={onStepFrame}
               onJumpToPeak={onJumpToPeak}
@@ -360,7 +367,9 @@ export function ClipPlayer({
                   ? 'Court non placé : calibrez-le dans Infos pour lire les rebonds.'
                   : bounces.length === 0
                     ? 'Aucun rebond trouvé sur ce point.'
-                    : 'Ce rebond est hors du court placé.'
+                    : !shown
+                      ? 'Placez le replay sur un rebond : ◀ ▶ passent de l’un à l’autre.'
+                      : 'Ce rebond est hors du court placé.'
               }
               open={readingOpen}
               onOpen={() => setReadingOpen(true)}
