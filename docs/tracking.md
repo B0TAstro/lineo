@@ -50,7 +50,7 @@ flowchart TB
   COURT -.-> DETECTER
   COURT -.-> SUIVRE
 
-  NOTE["<b>Pas de modèle de vision.</b><br/>Le temps à l'écran avance : on lit la suite,<br/>la trajectoire est recalculée toutes les 30 images lues.<br/>Ce qui a été lu est gardé (8 s) : reculer ou mettre<br/>en pause ne relit rien."]
+  NOTE["<b>Pas de modèle de vision.</b><br/>Le temps à l'écran avance : on lit la suite,<br/>la trajectoire est recalculée toutes les 30 images lues.<br/>Tout ce qui est lu est gardé, par point, pour le match :<br/>éteindre le Tracking ou changer de point ne relit rien."]
   DESSINER ~~~ NOTE
 
   classDef step fill:#FFFFFF,stroke:#161816,stroke-width:2px,color:#0A0A0A
@@ -65,7 +65,7 @@ flowchart TB
 
 ## Les quatre étapes
 
-**1 · Lire les images.** `ReplayBallTracker` suit le temps à l'écran et demande au module natif `modules/clip-frames` les images du fichier, de 1,5 s avant à 1,5 s après. Un replay est un fichier : la suite d'une image est connue autant que ce qui la précède, et le suivi s'en sert. Les images sont lues en 1280 px de large, parce qu'une balle au fond du court ne fait que 2 à 10 px.
+**1 · Lire les images.** `ReplayBallTracker` suit le temps à l'écran et demande au module natif `modules/clip-frames` les images du fichier, de 1,5 s avant à 1,5 s après, seulement là où rien n'est encore connu. Un replay est un fichier : la suite d'une image est connue autant que ce qui la précède, et le suivi s'en sert. Les images sont lues en 1280 px de large, parce qu'une balle au fond du court ne fait que 2 à 10 px. Depuis la v0.9, tout ce qui est lu est gardé par point (`PointTracks`) : replay en pause, le reste du point est lu, et éteindre le Tracking ne jette rien. La suite (rebonds, lecture assistée) est dans [`bounce.md`](bounce.md).
 
 **2 · Trouver ce qui passe.** Une image seule ne suffit pas : la balle fait quelques pixels parmi les gradins, les vêtements et les ombres. Ce qui la distingue, c'est qu'elle passe. À sa place, l'image est plus claire et plus jaune qu'un instant avant **et** qu'un instant après. Une ombre qui arrive est plus sombre, un maillot est encore là l'image d'après, un bras est plus rouge que vert. Il n'y a pas de seuil de couleur absolu : à 2 px, la couleur de la balle se mélange à celle du fond. Le détecteur répond donc avec 1 ou 2 images de retard, le temps de connaître l'image d'après.
 
@@ -112,4 +112,6 @@ Mettre en pause et avancer image par image, puis regarder le bandeau.
 - La balle contre un joueur, au moment de la frappe, n'est pas détectée ; le suivi fait le pont entre les deux vols.
 - Une balle devant le ciel ou un mur clair n'est pas « plus claire qu'avant et après » : elle disparaît.
 - Les réglages sont mesurés sur une seule vidéo (dur, extérieur, 30 images par seconde). Un terrain (lieu, surface, format) n'y change quelque chose (`logic/trackingConfig.ts`) qu'une fois mesuré sur une vidéo de ce terrain : aujourd'hui aucun.
+- Un téléphone ne suit la balle que dans sa moitié de court : dans la moitié lointaine, vue d'une caméra basse, elle fait 1 à 2 px derrière le filet (mesuré en v0.9).
+- Sur terre battue, le test « pas plus rouge que vert » est désactivé : il rejetait la balle floue juste avant un rebond (mesuré en v0.9, `logic/trackingConfig.ts`).
 - Le mode « Balle live » (dev seulement) utilise encore l'ancien suivi image par image (filtre de Kalman) : il sert à régler la détection sur le court, pas à suivre.
