@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import type { PointTracks } from '@/features/ball-tracking';
 import { type Calibration, type CourtGeometry, useClipCourt } from '@/features/court';
+import { DEV_TOOLS } from '@/shared/lib/devTools';
 import type { Terrain } from '@/sports/tennis';
 
 import { ClipPlayer } from './ClipPlayer';
@@ -108,7 +109,7 @@ export function ReplayScreen({
           ? undefined
           : (close) => <DecisionPanel sides={sides} onOutcome={onOutcome} onClose={close} />
       }
-      devVideos={__DEV__ ? { on: devClips !== undefined, onToggle: toggleDevVideos } : undefined}
+      devVideos={DEV_TOOLS ? { on: devClips !== undefined, onToggle: toggleDevVideos } : undefined}
       onClose={onClose}
     />
   );

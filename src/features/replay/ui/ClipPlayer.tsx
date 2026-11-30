@@ -21,6 +21,7 @@ import {
 } from '@/features/court';
 import { buildTimeline, locate, type Segment } from '@/features/recording';
 import { stopBeforePeak, useSoundPeaks } from '@/features/sound-peaks';
+import { DEV_TOOLS } from '@/shared/lib/devTools';
 import { toUri } from '@/shared/native/files';
 import { Fade } from '@/shared/ui/Fade';
 import { colors, fonts } from '@/shared/ui/theme';
@@ -286,7 +287,7 @@ export function ClipPlayer({
         </ZoomableView>
 
         {/* Dev builds only: the tracking's figures, to tune it on a court */}
-        {__DEV__ && ball.on && ball.frame && (
+        {DEV_TOOLS && ball.on && ball.frame && (
           <View style={[styles.hud, { bottom: insets.bottom + 72 }]} pointerEvents="none">
             <BallHud
               points={ball.points}

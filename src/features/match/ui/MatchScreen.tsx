@@ -17,6 +17,7 @@ import { type PointControls, ScoreDisplay } from '@/features/score';
 import { InviteOverlay, linkStatus, type MatchSession } from '@/features/session';
 import { appSettings, SettingsScreen } from '@/features/settings';
 import { heardLine, useVoice } from '@/features/voice';
+import { DEV_TOOLS } from '@/shared/lib/devTools';
 import { useAppActive } from '@/shared/native/useAppActive';
 import { Button } from '@/shared/ui/Button';
 import { IconButton } from '@/shared/ui/IconButton';
@@ -55,7 +56,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
   const terrain = useMemo(() => terrainOf(session.form), [session.form]);
   // What the ball tracking found on each point replayed: kept for the match, not per screen
   const pointTracks = usePointTracks();
-  const liveBall = useLiveBallTrack(__DEV__ && liveBallOn, terrain);
+  const liveBall = useLiveBallTrack(DEV_TOOLS && liveBallOn, terrain);
   const camera = useMatchCamera(liveBall.onFrame);
   // This phone's court, placed on its camera image: another camera films another picture
   const court = useCourtCalibration();
@@ -202,7 +203,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
             label={voiceOn ? 'Couper la voix' : 'Activer la voix'}
             onPress={() => setVoiceOn(!voiceOn)}
           />
-          {__DEV__ && (
+          {DEV_TOOLS && (
             <IconButton
               icon="bot"
               label={showHeard ? 'Masquer ce que la voix entend' : 'Voir ce que la voix entend'}
@@ -268,7 +269,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
           autoFailed: courtFinder.status === 'failed' && !court.calibration,
           autoFound: found !== undefined && found === court.calibration ? found : undefined,
         }}
-        {...(__DEV__ && {
+        {...(DEV_TOOLS && {
           liveTracking: { on: liveBallOn, onToggle: () => setLiveBallOn(!liveBallOn) },
         })}
         previewOverlay={
