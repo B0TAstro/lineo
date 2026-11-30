@@ -14,6 +14,7 @@ import {
 } from '@/features/ball-tracking';
 import {
   assistedReading as readOnCourt,
+  cameraView,
   type Calibration,
   type CourtGeometry,
   CourtLinesOverlay,
@@ -101,9 +102,11 @@ export function ClipPlayer({
   const peaks = useSoundPeaks(timeline);
   const ball = useBallTrack(timeline, timeS, terrain, tracks);
   const aspect = ball.frame ? ball.frame.height / ball.frame.width : 9 / 16;
+  // Behind a baseline or on the side: how a hit shows, so it is not taken for a bounce
+  const view = calibration ? cameraView(calibration, aspect) : 'behind';
   const bounces = useMemo(
-    () => bounceMarks(ball.points, peaks, aspect),
-    [ball.points, peaks, aspect],
+    () => bounceMarks(ball.points, peaks, aspect, view),
+    [ball.points, peaks, aspect, view],
   );
   // The bounce read is the one whose mark is on screen: the players pick it, by moving through the
   // point (◀ ▶ jump from one to the next), the app never picks one elsewhere. A hit taken for a

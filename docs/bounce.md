@@ -23,7 +23,7 @@ flowchart TB
     direction LR
     R1["Un vol finit,<br/>le suivant commence :<br/>la balle a touché<br/>quelque chose"]
     R2["Elle descendait<br/>et repart en montant"]
-    R3["Sauf frappe nette :<br/>elle repart bien plus vite,<br/>ou dans l'autre sens"]
+    R3["Sauf frappe :<br/>renvoyée vers l'autre fond<br/>(elle grossissait, elle rétrécit),<br/>bien plus vite, ou dans l'autre sens"]
     R4["Position : là où<br/>les deux paraboles<br/>se rejoignent"]
     R5(["<b>Rebond probable</b><br/>+ « entendu » si un pic<br/>sonore tombe à 0,08 s"])
     R1 --> R2 --> R3 --> R4 --> R5

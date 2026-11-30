@@ -1,5 +1,5 @@
 import type { BallPoint } from './ballPoint';
-import { findBounces } from './findBounces';
+import { type CameraView, findBounces } from './findBounces';
 
 /**
  * A probable bounce to draw, in fractions of the frame like a `BallPoint`. `heard`: a loud sound
@@ -15,14 +15,16 @@ const SAME_MOMENT_S = 0.08;
 /**
  * The marks drawn on the ground: where the ball's path says it probably bounced (`findBounces`),
  * each told whether a loud sound came with it. The path decides, the sound only confirms: a clip
- * with no sound still gets its marks. `aspect`: the frame's height over its width.
+ * with no sound still gets its marks. `aspect`: the frame's height over its width; `view`: where the
+ * camera stands, which says how a hit shows (`findBounces`)
  */
 export function bounceMarks(
   points: readonly BallPoint[],
   peaks: readonly number[],
   aspect: number,
+  view: CameraView,
 ): BounceMark[] {
-  return findBounces(points, aspect).map(({ t, x, y, miss }) => ({
+  return findBounces(points, aspect, view).map(({ t, x, y, miss }) => ({
     t,
     x,
     y,

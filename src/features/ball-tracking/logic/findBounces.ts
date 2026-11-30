@@ -7,6 +7,13 @@ import type { BallPoint } from './ballPoint';
  */
 export type Bounce = { t: number; x: number; y: number; miss: number };
 
+/**
+ * Where the camera stands, which says how the court's length shows in the picture. `behind`: the
+ * phone stands behind a baseline, the length is the depth of the picture (towards or away from the
+ * camera). `side`: the length runs across the picture, left to right
+ */
+export type CameraView = 'behind' | 'side';
+
 /** Two flights further apart in time than this are not joined: the ball was lost in between */
 const MAX_GAP_S = 0.3;
 /** The two flights must come this close to each other, of the frame width */
@@ -20,31 +27,79 @@ const TURN = 0.04;
 const FASTER = 1.3;
 /** Sideways speed, in frame widths per second, above which a change of side is a change of course */
 const SIDEWAYS = 0.05;
+/** Frames where the ball was seen, at least, to tell whether a flight comes closer or goes away */
+const SIZE_FRAMES = 5;
+/**
+ * How fast the ball's size must change to say it comes closer or goes away: its logarithm per
+ * second. A ball at 20 m/s from 20 m doubles in size in half a second (1.4); a ball crossing
+ * the picture at the same distance stays the same size (0)
+ */
+const SIZE_TREND = 0.3;
 
-type Flight = { first: BallPoint; last: BallPoint };
+/** Along the court's length: towards the camera (1), away from it (-1), or not known (0) */
+type Way = 1 | -1 | 0;
+type Flight = { points: BallPoint[]; first: BallPoint; last: BallPoint };
+
+/**
+ * Which way a flight goes along the court's length, seen from behind a baseline: a ball coming
+ * closer grows in the picture, one going away shrinks. One frame says nothing (a blob of a few
+ * pixels); the whole flight does: the slope of the size's logarithm over time, least squares on
+ * the frames where the ball was seen
+ */
+function wayOf(points: readonly BallPoint[]): Way {
+  const seen = points.filter((point) => point.state === 'detected' && point.r > 0);
+  if (seen.length < SIZE_FRAMES) return 0;
+  const n = seen.length;
+  const mt = seen.reduce((sum, p) => sum + p.t, 0) / n;
+  const mr = seen.reduce((sum, p) => sum + Math.log(p.r), 0) / n;
+  let up = 0;
+  let down = 0;
+  for (const p of seen) {
+    up += (p.t - mt) * (Math.log(p.r) - mr);
+    down += (p.t - mt) ** 2;
+  }
+  if (down === 0) return 0;
+  const slope = up / down;
+  return slope > SIZE_TREND ? 1 : slope < -SIZE_TREND ? -1 : 0;
+}
 
 /**
  * The probable bounces along the ball's path. The path is a chain of flights, each a parabola
  * (`trackClip`): where one ends and the next begins, the ball met something, the ground or a
  * racket. It is a probable bounce when the ball was going down the picture and leaves going up,
- * unless it clearly was hit: it leaves much faster than it came, or the other way sideways.
+ * unless it clearly was hit.
+ *
+ * What tells a hit from a bounce is the court's length: a bounce keeps the ball going towards the
+ * same baseline (only its height turns), a hit sends it back to the other one. Seen from behind
+ * a baseline, that is the depth of the picture, read from the ball's size: a ball that came
+ * closer and leaves going away was hit. The way is carried from flight to flight, kept through a
+ * bounce and turned at a hit: a flight too short to read (a bounce at a player's feet, hit right
+ * after) still has the way it came with, and hits and bounces come in turn. Seen from the side,
+ * the length runs across the picture: the ball going back the other way sideways was hit. Both
+ * views also take a ball leaving much faster than it came as hit: a racket adds speed, the ground
+ * only takes some.
  *
  * The place is where the two parabolas come closest, between two frames: at 30 frames per second
  * the ball travels up to a metre from one frame to the next, the ground is never filmed.
  *
- * « Probable » and not more: seen from behind, a ball hit low and a ball that bounces draw the
- * same path, and no cue in the picture tells them apart for sure (measured: a player nearby, or
- * the ball's height against the player's, each lose true bounces at a player's feet). A mark on a
- * racket shows at once on the video; a bounce missed would leave the players without a reading.
- * `aspect`: the frame's height over its width, to measure distances in one unit.
+ * « Probable » and not more: the ball's size is a blob of a few pixels, far away too small to
+ * read, and a volley or a ball hit low still look alike. A mark on a racket shows at once on the
+ * video; a bounce missed would leave the players without a reading. `aspect`: the frame's height
+ * over its width, to measure distances in one unit.
  */
-export function findBounces(points: readonly BallPoint[], aspect: number): Bounce[] {
+export function findBounces(
+  points: readonly BallPoint[],
+  aspect: number,
+  view: CameraView = 'behind',
+): Bounce[] {
   const flights: Flight[] = [];
   for (const point of points) {
     const flight = flights.at(-1);
     // Points of one flight share its start (`flight`): a change of it is the next flight
-    if (flight && flight.last.flight === point.flight) flight.last = point;
-    else flights.push({ first: point, last: point });
+    if (flight && flight.last.flight === point.flight) {
+      flight.points.push(point);
+      flight.last = point;
+    } else flights.push({ points: [point], first: point, last: point });
   }
 
   const at = (from: BallPoint, t: number) => {
@@ -58,10 +113,23 @@ export function findBounces(points: readonly BallPoint[], aspect: number): Bounc
   };
 
   const bounces: Bounce[] = [];
+  // The way the ball goes along the court's length, carried from flight to flight
+  let way: Way = view === 'behind' ? wayOf(flights[0]?.points ?? []) : 0;
   for (let i = 0; i + 1 < flights.length; i++) {
-    const before = (flights[i] as Flight).last;
-    const after = (flights[i + 1] as Flight).first;
-    if (after.t - before.t > MAX_GAP_S) continue;
+    const coming = flights[i] as Flight;
+    const leaving = flights[i + 1] as Flight;
+    const before = coming.last;
+    const after = leaving.first;
+    const read = view === 'behind' ? wayOf(coming.points) : 0;
+    const came: Way = read !== 0 ? read : way;
+    const left: Way = view === 'behind' ? wayOf(leaving.points) : 0;
+    // The way after this junction, whatever it turns out to be: what is read wins
+    way = left;
+
+    if (after.t - before.t > MAX_GAP_S) {
+      way = 0;
+      continue;
+    }
 
     let best = { miss: Infinity, t: before.t };
     for (let t = before.t - REACH_S; t <= after.t + REACH_S; t += STEP_S) {
@@ -72,19 +140,24 @@ export function findBounces(points: readonly BallPoint[], aspect: number): Bounc
     }
     if (best.miss > MAX_MISS) continue;
 
-    const came = at(before, best.t);
-    const left = at(after, best.t);
-    const turnedUp = came.vy > 0 && left.vy < came.vy - TURN;
-    const faster = Math.hypot(left.vx, left.vy) > FASTER * Math.hypot(came.vx, came.vy);
-    const otherWay =
-      came.vx * left.vx < 0 && Math.min(Math.abs(came.vx), Math.abs(left.vx)) > SIDEWAYS;
-    if (!turnedUp || faster || otherWay) continue;
-    bounces.push({
-      t: best.t,
-      x: (came.x + left.x) / 2,
-      y: (came.y + left.y) / 2,
-      miss: best.miss,
-    });
+    const into = at(before, best.t);
+    const out = at(after, best.t);
+    const turnedUp = into.vy > 0 && out.vy < into.vy - TURN;
+    const faster = Math.hypot(out.vx, out.vy) > FASTER * Math.hypot(into.vx, into.vy);
+    const sideways =
+      into.vx * out.vx < 0 && Math.min(Math.abs(into.vx), Math.abs(out.vx)) > SIDEWAYS;
+    // Back towards the other baseline: closer then away, or away then closer
+    const sentBack = came !== 0 && left !== 0 && came !== left;
+    const hit = faster || sideways || sentBack;
+    if (hit) {
+      // Too short to read after a hit: it goes the other way from what came
+      if (left === 0 && came !== 0) way = came === 1 ? -1 : 1;
+      continue;
+    }
+    // A bounce keeps the way it came with, for a next flight too short to read
+    if (left === 0) way = came;
+    if (!turnedUp) continue;
+    bounces.push({ t: best.t, x: (into.x + out.x) / 2, y: (into.y + out.y) / 2, miss: best.miss });
   }
   return bounces;
 }
