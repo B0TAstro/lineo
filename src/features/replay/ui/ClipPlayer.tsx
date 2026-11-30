@@ -114,8 +114,11 @@ export function ClipPlayer({
   const format = formatOf(terrain);
   const shown = markOnScreen(bounces, timeS);
   const reading = useMemo(
-    () => (calibration && shown ? readOnCourt(calibration, format, shown, aspect) : undefined),
-    [calibration, shown, format, aspect],
+    () =>
+      calibration && shown && ball.frame
+        ? readOnCourt(calibration, format, shown, ball.frame)
+        : undefined,
+    [calibration, shown, format, ball.frame],
   );
   const [readingOpen, setReadingOpen] = useState(true);
 

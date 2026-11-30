@@ -25,8 +25,6 @@ export type AssistedReading = {
 /** A bounce in the picture: fractions of it, and how far apart its two flights are (of its width) */
 type PictureBounce = { x: number; y: number; miss: number };
 
-/** One pixel of the 1280 px wide frames the ball is tracked on, of the frame width */
-const PIXEL = 1 / 1280;
 /**
  * How well a bounce is placed in the picture, in pixels, before the court comes in. The ball's
  * centre: the middle of a blob a few pixels wide. The court: its lines are fitted to a pixel or
@@ -64,26 +62,30 @@ function below(z: number): number {
  *
  * The ball was out with the probability that the true distance is positive, the error taken as
  * normal: 50 % on the line's edge, towards 0 or 100 % only when the reading is several margins
- * away. `aspect`: the picture's height over its width. Undefined when the calibration makes no
+ * away. `frame`: the size of the frames the ball was tracked on, in pixels (not always 1280 wide:
+ * the reader scales down by a whole factor, and turns a portrait clip): one of their pixels is
+ * the unit of the errors. Undefined when the calibration makes no
  * court, or when the bounce is not on its ground (above the horizon).
  */
 export function assistedReading(
   calibration: Calibration,
   format: Format,
   bounce: PictureBounce,
-  aspect: number,
+  frame: { width: number; height: number },
 ): AssistedReading | undefined {
+  const pixelX = 1 / frame.width;
+  const pixelY = 1 / frame.height;
   const toCourt = pictureToCourt(calibration);
   const at = toCourt?.({ x: bounce.x, y: bounce.y });
   // One pixel to the right, one pixel down: what they are worth on the court at that place
-  const right = toCourt?.({ x: bounce.x + PIXEL, y: bounce.y });
-  const down = toCourt?.({ x: bounce.x, y: bounce.y + PIXEL / aspect });
+  const right = toCourt?.({ x: bounce.x + pixelX, y: bounce.y });
+  const down = toCourt?.({ x: bounce.x, y: bounce.y + pixelY });
   if (!at || !right || !down) return undefined;
   const { outBy, line } = readBounce(at, format);
   // Across the line judged: a sideline is crossed along the court's width, a baseline along its length
   const across = (p: { x: number; y: number }) => (line === 'sideline' ? p.x - at.x : p.y - at.y);
   const cmPerPixel = Math.hypot(across(right), across(down));
-  const pixels = Math.hypot(BALL_PX, COURT_PX, bounce.miss / PIXEL / 2);
+  const pixels = Math.hypot(BALL_PX, COURT_PX, (bounce.miss * frame.width) / 2);
   const margin = pixels * cmPerPixel;
   const share = margin > 0 ? below(outBy / margin) : outBy > 0 ? 1 : 0;
   // Never 0 nor 100 %: the model of the error is itself a guess, and the app does not rule
