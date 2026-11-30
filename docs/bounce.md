@@ -65,7 +65,7 @@ flowchart TB
 
 ## Les quatre étapes
 
-**1 · Le point entier, gardé.** Le suivi de balle lit autour du temps à l'écran, mais seulement ce qu'il ne connaît pas encore, et garde tout : les candidats de chaque image et les portions de chaque fichier déjà lues. Quand le replay est en pause, il lit ce qui reste du point. Ce savoir est rangé par point, pour tout le match : éteindre le Tracking masque le tracé sans rien jeter, et revenir sur un point le retrouve tel quel.
+**1 · Le point entier, gardé.** Le suivi de balle lit autour du temps à l'écran, mais seulement ce qu'il ne connaît pas encore, et garde tout : les candidats de chaque image et les portions de chaque fichier déjà lues. Quand le replay est en pause, il lit ce qui reste du point. Ce savoir est rangé par fichier, pour tout le match (un point annulé récupère le fichier du suivant, rien n'est relu) : éteindre le Tracking masque le tracé sans rien jeter, et revenir sur un point le retrouve tel quel.
 
 **2 · Rebonds probables.** La trajectoire est une chaîne de vols, chacun une parabole. Là où un vol finit et où le suivant commence, la balle a touché quelque chose : le sol ou une raquette. C'est un rebond probable si elle descendait dans l'image et repart en montant, sauf si elle repart nettement plus vite (plus de 1,3 fois) ou dans l'autre sens sur le côté, ce qui signe une frappe. Le rebond est placé là où les deux paraboles se rapprochent le plus, entre deux images. Un pic sonore à moins de 0,08 s le confirme ; sans son, la marque s'affiche quand même, plus pâle.
 

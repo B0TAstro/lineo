@@ -21,7 +21,14 @@ const MAX_MISS = 0.025;
 /** They may meet this long before the end of the first, or after the start of the second */
 const REACH_S = 0.1;
 const STEP_S = 0.002;
-/** Going up the picture after going down: by at least this, in frame widths per second */
+/**
+ * Turning upwards in the picture after going down: its downward speed drops by at least this, in
+ * frame widths per second. It need not go up the picture: close to a camera behind the baseline,
+ * a ball that bounces towards it rises less fast than it comes nearer, and keeps going down the
+ * picture, only slower (at 5 m from a camera 1.5 m high, 5 m/s up and 20 m/s towards it). Asking
+ * for an upward speed would lose the bounces this phone reads best; a hit is told by the way along
+ * the court instead (`wayOf`)
+ */
 const TURN = 0.04;
 /** Leaving this much faster than it came: a racket adds speed, the ground only takes some */
 const FASTER = 1.3;
