@@ -144,15 +144,19 @@ export class ReplayBallTracker {
     this.frames.close();
   }
 
-  /** What the point's track says, as the screen reads it */
+  /** What the point's track says, as the screen reads it: each file's path at its place in the point */
   private known() {
-    const { files, points, video, frame } = this.track;
+    const { files } = this.track;
+    const points = files.flatMap((file, i) => {
+      const offsetS = this.timeline.segments[i]?.offsetS ?? 0;
+      return offsetS === 0 ? file.points : file.points.map((point) => shifted(point, offsetS));
+    });
     return {
       points,
       frames: files.reduce((sum, file) => sum + file.frames.length, 0),
       seen: points.filter((point) => point.state === 'detected').length,
-      video,
-      frame,
+      video: files.find((file) => file.video)?.video,
+      frame: files.find((file) => file.size)?.size,
       done: files.every(
         (file, i) => !firstGap(file.covered, this.timeline.segments[i]?.durationS ?? 0),
       ),
@@ -160,21 +164,28 @@ export class ReplayBallTracker {
   }
 
   /**
-   * Where to read next: around the time on screen first, where nothing is known yet; then, once
-   * the replay is paused, the first stretch of the point nothing is known of. Undefined when
-   * there is nothing to read for now.
+   * Where to read next. `following`: around the time on screen, where nothing is known yet,
+   * starting at the time on screen if what is known stops before it, else at the end of what is
+   * known; then, once the replay is paused, the first stretch of the point nothing is known of.
+   * Undefined when there is nothing to read for now.
    */
-  private wanted(): { index: number; fromS: number; toS: number; aimS: number } | undefined {
+  private wanted():
+    { index: number; fromS: number; toS: number; aimS: number; following: boolean } | undefined {
     const { index, localS } = locate(this.timeline, this.target);
     const segment = this.timeline.segments[index];
     const file = this.track.files[index];
     if (!segment || !file) return undefined;
-    const fromS = Math.max(0, localS - BEFORE_S);
     const toS = Math.min(segment.durationS, localS + AHEAD_S);
-    const known = spanAt(file.covered, fromS);
-    if (!known) return { index, fromS, toS, aimS: localS };
-    if (known.to < toS - SAME_FRAME_S) {
-      return { index, fromS: Math.max(0, known.to - OVERLAP_S), toS, aimS: localS };
+    const now = spanAt(file.covered, localS);
+    if (now && now.to < toS - SAME_FRAME_S) {
+      return { index, fromS: Math.max(0, now.to - OVERLAP_S), toS, aimS: localS, following: true };
+    }
+    if (!now) {
+      // Nothing known at the time on screen: from a little before it, or from where what is
+      // known before it stops
+      const before = spanAt(file.covered, Math.max(0, localS - BEFORE_S));
+      const fromS = before ? before.to - OVERLAP_S : localS - BEFORE_S;
+      return { index, fromS: Math.max(0, fromS), toS, aimS: localS, following: true };
     }
     if (performance.now() - this.followedAt < IDLE_MS) return undefined;
     for (let i = 0; i < this.track.files.length; i++) {
@@ -184,7 +195,7 @@ export class ReplayBallTracker {
       );
       if (gap) {
         const from = Math.max(0, gap.from - OVERLAP_S);
-        return { index: i, fromS: from, toS: gap.to, aimS: from };
+        return { index: i, fromS: from, toS: gap.to, aimS: from, following: false };
       }
     }
     return undefined;
@@ -206,21 +217,29 @@ export class ReplayBallTracker {
           continue;
         }
         const here = reading && reading.index === want.index && !reading.ended;
-        // Another file, back before what this run read, or a stretch further on: a new run
+        // Too far behind the time on screen (a jump ahead, playback faster than the analysis):
+        // from just before it. Measured from where the reader is, not from what it was asked for;
+        // the stretch skipped is read later, in a pause
+        if (
+          here &&
+          want.following &&
+          want.aimS >= reading.startS - SAME_FRAME_S &&
+          want.aimS - Math.max(reading.readS, reading.aimS) > MAX_LAG_S
+        ) {
+          if (reading.untracked > 0) this.trackWindow(reading);
+          await this.open(want.index, Math.max(0, want.aimS - CATCH_UP_S), want.aimS);
+          continue;
+        }
+        // Another file, back before this run (the time on screen for the replay, the stretch for
+        // a pause), or a stretch further on: a new run
+        const back = want.following ? want.aimS : want.fromS;
         if (
           !here ||
-          want.fromS < reading.startS - SAME_FRAME_S ||
+          back < reading.startS - SAME_FRAME_S ||
           want.fromS > reading.readS + OVERLAP_S + MAX_LAG_S
         ) {
           if (reading && reading.untracked > 0) this.trackWindow(reading);
-          // Too far behind the time on screen (a jump ahead, playback faster than the analysis):
-          // from just before it, the stretch skipped is read later
-          const lagging = want.aimS - want.fromS > BEFORE_S + MAX_LAG_S;
-          await this.open(
-            want.index,
-            lagging ? Math.max(0, want.aimS - CATCH_UP_S) : want.fromS,
-            want.aimS,
-          );
+          await this.open(want.index, want.fromS, want.aimS);
           continue;
         }
         if (reading.readS >= want.toS - SAME_FRAME_S) {
@@ -234,6 +253,7 @@ export class ReplayBallTracker {
         const segment = this.timeline.segments[reading.index];
         if (!file || !segment) return;
         if (pixels.byteLength === 0) {
+          // The reader met the end: only now is the end of the file known
           reading.ended = true;
           file.covered = withSpan(file.covered, { from: reading.startS, to: segment.durationS });
           this.trackWindow(reading);
@@ -273,9 +293,8 @@ export class ReplayBallTracker {
       untracked: 0,
     };
     file.size = { width: size.width, height: size.height };
-    this.track.video = { width: size.videoWidth, height: size.videoHeight };
-    this.track.frame = file.size;
-    this.store.set({ video: this.track.video, frame: this.track.frame });
+    file.video = { width: size.videoWidth, height: size.videoHeight };
+    this.store.set({ video: file.video, frame: file.size });
   }
 
   /** One more frame for the detector: the frames it can now judge join what is known of the file. */
@@ -288,18 +307,17 @@ export class ReplayBallTracker {
     const judged = this.detector.detect({ pixels, ...size, format: 'rgb' }, reading.readS);
     this.store.set({ ms: performance.now() - start });
     reading.untracked += judged.length;
-    file.frames = withFrames(file.frames, judged);
+    addFrames(file, judged);
     file.covered = withSpan(file.covered, { from: reading.startS, to: reading.readS });
   }
 
   /**
    * The ball's path through the last seconds read, put in place of what was known of them. The
-   * rest of the point keeps its path.
+   * rest of the file keeps its path. Times are the file's own: the point places it
    */
   private trackWindow(reading: Reading) {
     reading.untracked = 0;
     const file = this.track.files[reading.index];
-    const offsetS = this.timeline.segments[reading.index]?.offsetS ?? 0;
     const size = file?.size;
     if (!file || !size) return;
     const start = performance.now();
@@ -307,11 +325,9 @@ export class ReplayBallTracker {
     if (!file.settled && !firstGap(file.covered, durationS) && file.frames.length <= WHOLE_MAX) {
       // The file is known from end to end: its path once more, on all of it at once. Read in
       // several runs, it had seams where a run started; this is the path that stays.
-      const balls = trackClip(file.frames, size, this.config);
-      this.track.points = [
-        ...this.track.points.filter((point) => point.t < offsetS || point.t > offsetS + durationS),
-        ...balls.map((ball) => toBallPoint(ball, size, offsetS)),
-      ].sort((p, q) => p.t - q.t);
+      file.points = trackClip(file.frames, size, this.config).map((ball) =>
+        toBallPoint(ball, size),
+      );
       file.settled = true;
       this.store.set({ ...this.known(), trackMs: performance.now() - start });
       return;
@@ -322,33 +338,43 @@ export class ReplayBallTracker {
     const balls = trackClip(window, size, this.config);
     // An arc cut by the window's edge is worse than the one found earlier with what came before
     const older = file.frames.some((frame) => frame.t < fromS - SAME_FRAME_S);
-    const keepUntil = offsetS + fromS + (older ? WINDOW_EDGE_S : 0);
-    const until = offsetS + reading.readS;
+    const keepUntil = fromS + (older ? WINDOW_EDGE_S : 0);
+    const until = reading.readS;
     const fresh = balls
-      .map((ball) => toBallPoint(ball, size, offsetS))
+      .map((ball) => toBallPoint(ball, size))
       .filter((point) => point.t >= keepUntil);
-    this.track.points = [
-      ...this.track.points.filter((point) => point.t < keepUntil || point.t > until),
+    file.points = [
+      ...file.points.filter((point) => point.t < keepUntil || point.t > until),
       ...fresh,
     ].sort((a, b) => a.t - b.t);
     this.store.set({ ...this.known(), trackMs: performance.now() - start });
   }
 }
 
-/** The frames known of a file with the ones just judged: those take the place of what was known at their times */
-function withFrames(
-  known: readonly FrameCandidates[],
-  judged: readonly FrameCandidates[],
-): FrameCandidates[] {
+/** A point of a file's path, placed in the point: the file starts `offsetS` into it */
+const shifted = (point: BallPoint, offsetS: number): BallPoint => ({
+  ...point,
+  t: point.t + offsetS,
+  ...(point.flight !== undefined && { flight: point.flight + offsetS }),
+});
+
+/**
+ * The frames just judged join those known of the file, in place of what was known at their
+ * times. Reading on past everything known, the usual case, only appends: a long point is not
+ * copied again at every frame
+ */
+function addFrames(file: FileTrack, judged: readonly FrameCandidates[]) {
   const first = judged[0];
   const last = judged.at(-1);
-  if (!first || !last) return known as FrameCandidates[];
-  const newest = known.at(-1);
-  // The usual case: reading goes on past everything known
-  if (!newest || newest.t < first.t - SAME_FRAME_S) return [...known, ...judged];
-  return [
-    ...known.filter((frame) => frame.t < first.t - SAME_FRAME_S),
+  if (!first || !last) return;
+  const newest = file.frames.at(-1);
+  if (!newest || newest.t < first.t - SAME_FRAME_S) {
+    file.frames.push(...judged);
+    return;
+  }
+  file.frames = [
+    ...file.frames.filter((frame) => frame.t < first.t - SAME_FRAME_S),
     ...judged,
-    ...known.filter((frame) => frame.t > last.t + SAME_FRAME_S),
+    ...file.frames.filter((frame) => frame.t > last.t + SAME_FRAME_S),
   ];
 }
