@@ -22,6 +22,11 @@ export type TrackedBall = {
   state: BallState;
   /** Frames in a row without a detection (0 when seen). */
   missed: number;
+  /**
+   * Replay only: when the flight this point is on starts, in seconds. Points of one flight share
+   * it: where it changes, the ball met something (`findBounces`)
+   */
+  flight?: number;
 };
 
 /** Smallest time step: two frames with the same timestamp must not divide by zero. */

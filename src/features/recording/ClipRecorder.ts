@@ -104,11 +104,17 @@ export class ClipRecorder {
     return { finished: this.buffer.finished.map(copy), current: copy(this.buffer.current) };
   }
 
-  /** End of the match: every file is deleted */
-  discard() {
+  /**
+   * End of the match: every file is deleted. Resolves once none is left: the camera has thrown
+   * away the files in progress, and the tasks still running (a cut) have handed theirs over
+   */
+  async discard(): Promise<void> {
     clearInterval(this.trimTimer);
-    this.recorder.cancel();
+    const cancelled = this.recorder.cancel();
     this.lastFile.set({ segment: undefined });
+    this.delete(this.buffer.clear());
+    await Promise.all([cancelled, this.chain]);
+    // A file finished while it was cancelled lands in the buffer: it goes too
     this.delete(this.buffer.clear());
   }
 

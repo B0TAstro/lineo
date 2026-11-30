@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BallHud, BallTrackOverlay, useLiveBallTrack } from '@/features/ball-tracking';
+import {
+  BallHud,
+  BallTrackOverlay,
+  useLiveBallTrack,
+  usePointTracks,
+} from '@/features/ball-tracking';
 import { type Calibration, useCourtCalibration, useCourtFinder } from '@/features/court';
 import { useClipRecorder, useClipsFromLog, useMatchCamera } from '@/features/recording';
 import { outcomeEvents, ReplayScreen, useVarReplay, varSummary } from '@/features/replay';
@@ -48,6 +53,8 @@ export function MatchScreen({ session }: { session: MatchSession }) {
   const [showHeard, setShowHeard] = useState(false);
   // Where and how the match is played: the ball tracking and the court detection are set from it
   const terrain = useMemo(() => terrainOf(session.form), [session.form]);
+  // What the ball tracking found on each point replayed: kept for the match, not per screen
+  const pointTracks = usePointTracks();
   const liveBall = useLiveBallTrack(__DEV__ && liveBallOn, terrain);
   const camera = useMatchCamera(liveBall.onFrame);
   // This phone's court, placed on its camera image: another camera films another picture
@@ -107,11 +114,19 @@ export function MatchScreen({ session }: { session: MatchSession }) {
   const [clock] = useState(() => new MatchClock());
   useEffect(() => clock.varChanged(view.varOpen), [clock, view.varOpen]);
   useEffect(() => clock.pausedChanged(paused), [clock, paused]);
-  // Nothing outlives the match (GDPR): the videos go as soon as it is won, the end screen says so
+  // Nothing outlives the match (GDPR): the videos go as soon as it is won, and the end screen says
+  // so once none is left (until then it says they are being deleted)
+  const [videosGone, setVideosGone] = useState(false);
   useEffect(() => {
     if (!matchOver) return;
     clock.finish();
-    clips.discard();
+    let shown = true;
+    void clips.discard().then(() => {
+      if (shown) setVideosGone(true);
+    });
+    return () => {
+      shown = false;
+    };
   }, [matchOver, clock, clips]);
   const link = linkStatus(session);
 
@@ -129,6 +144,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
         teams={session.form.teams}
         vars={vars}
         handPoints={handPoints(setup, log)}
+        videosGone={videosGone}
         {...clock.summary()}
       />
     );
@@ -301,7 +317,9 @@ export function MatchScreen({ session }: { session: MatchSession }) {
           trackingShowsCourt={settings.tracking === 'ball-court'}
           replayStart={settings.replayStart}
           terrain={terrain}
+          tracks={pointTracks}
           courtLines={court.geometry}
+          calibration={court.calibration}
           sides={[
             { id: a.id, name: sideName(state, a.id), role: roleLabel(state, a.id) },
             { id: b.id, name: sideName(state, b.id), role: roleLabel(state, b.id) },

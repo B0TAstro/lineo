@@ -4,15 +4,28 @@ import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Video, { type VideoRef } from 'react-native-video';
 
-import { BallHud, BallTrackOverlay, bounceMarks, useBallTrack } from '@/features/ball-tracking';
-import { type CourtGeometry, CourtLinesOverlay } from '@/features/court';
+import {
+  BallHud,
+  BallTrackOverlay,
+  bounceMarks,
+  markOnScreen,
+  type PointTracks,
+  useBallTrack,
+} from '@/features/ball-tracking';
+import {
+  assistedReading as readOnCourt,
+  cameraView,
+  type Calibration,
+  type CourtGeometry,
+  CourtLinesOverlay,
+} from '@/features/court';
 import { buildTimeline, locate, type Segment } from '@/features/recording';
 import { stopBeforePeak, useSoundPeaks } from '@/features/sound-peaks';
 import { toUri } from '@/shared/native/files';
 import { Fade } from '@/shared/ui/Fade';
 import { colors, fonts } from '@/shared/ui/theme';
 import { ZoomableView } from '@/shared/ui/ZoomableView';
-import type { Terrain } from '@/sports/tennis';
+import { formatOf, type Terrain } from '@/sports/tennis';
 
 import { useAutoHide } from '../useAutoHide';
 import { AssistedReading } from './components/AssistedReading';
@@ -33,7 +46,9 @@ export function ClipPlayer({
   segments,
   fps,
   terrain,
+  tracks,
   courtLines,
+  calibration,
   assistedReading,
   trackingShowsCourt,
   replayStart,
@@ -46,11 +61,15 @@ export function ClipPlayer({
   fps: number;
   /** The terrain of the session: the ball tracking takes its settings from it */
   terrain: Terrain;
+  /** The ball tracking of the match's points: what was found on this one before is still there */
+  tracks: PointTracks;
   /**
    * The court as this phone calibrated it, if it did: its lines over the video, with the ball
    * tracking
    */
   courtLines: CourtGeometry | undefined;
+  /** The same court as placed, to measure a bounce on it; undefined: no reading in or out */
+  calibration: Calibration | undefined;
   /** The setting: shows the assisted reading card once the point is tracked */
   assistedReading: boolean;
   /** From the settings: the tracking draws the calibrated court's lines with the ball */
@@ -81,8 +100,26 @@ export function ClipPlayer({
   const insets = useSafeAreaInsets();
   const [timeS, setTimeS] = useState(initial.t);
   const peaks = useSoundPeaks(timeline);
-  const ball = useBallTrack(timeline, timeS, terrain);
-  const bounces = useMemo(() => bounceMarks(ball.points, peaks), [ball.points, peaks]);
+  const ball = useBallTrack(timeline, timeS, terrain, tracks);
+  const aspect = ball.frame ? ball.frame.height / ball.frame.width : 9 / 16;
+  // Behind a baseline or on the side: how a hit shows, so it is not taken for a bounce
+  const view = calibration ? cameraView(calibration, aspect) : 'behind';
+  const bounces = useMemo(
+    () => bounceMarks(ball.points, peaks, aspect, view),
+    [ball.points, peaks, aspect, view],
+  );
+  // The bounce read is the one whose mark is on screen: the players pick it, by moving through the
+  // point (◀ ▶ jump from one to the next), the app never picks one elsewhere. A hit taken for a
+  // bounce shows at once on the video, under its reading
+  const format = formatOf(terrain);
+  const shown = markOnScreen(bounces, timeS);
+  const reading = useMemo(
+    () =>
+      calibration && shown && ball.frame
+        ? readOnCourt(calibration, format, shown, ball.frame)
+        : undefined,
+    [calibration, shown, format, ball.frame],
+  );
   const [readingOpen, setReadingOpen] = useState(true);
 
   const setTime = (t: number) => {
@@ -104,9 +141,16 @@ export function ClipPlayer({
 
   const stepFrame = (direction: 1 | -1) => pauseAt(timeRef.current + direction / fps);
 
-  /** Pauses just before the next (or previous) loud sound: a hit, a bounce, or anything else */
+  /**
+   * Pauses on the next (or previous) moment worth a look: just before a loud sound (a hit, a
+   * bounce, or anything else), or on a probable bounce, where its mark and its reading show
+   */
   const jumpToPeak = (direction: 1 | -1) => {
-    const target = stopBeforePeak(peaks, timeRef.current, direction, PEAK_LEAD_SECONDS);
+    const moments = [
+      ...peaks.map((t) => Math.max(0, t - PEAK_LEAD_SECONDS)),
+      ...bounces.map((bounce) => bounce.t),
+    ].sort((a, b) => a - b);
+    const target = stopBeforePeak(moments, timeRef.current, direction, 0);
     if (target !== undefined) pauseAt(target);
   };
 
@@ -278,7 +322,7 @@ export function ClipPlayer({
           <View style={styles.center} pointerEvents="box-none">
             <PlayerControls
               playing={playing}
-              hasPeaks={peaks.length > 0}
+              hasPeaks={peaks.length > 0 || bounces.length > 0}
               onTogglePlay={onTogglePlay}
               onStepFrame={onStepFrame}
               onJumpToPeak={onJumpToPeak}
@@ -303,7 +347,6 @@ export function ClipPlayer({
               <PlayerTools
                 tracking={ball.on}
                 onTrack={tool(() => {
-                  setReadingOpen(true);
                   ball.toggle();
                 })}
                 muted={muted}
@@ -315,13 +358,25 @@ export function ClipPlayer({
           </View>
         </Animated.View>
 
-        {/* Once the whole point is tracked: stays over the video, the controls fade without it */}
-        {assistedReading && ball.on && ball.done && (
+        {/* « En cours » while the point is being read, then the reading: kept with the tracking on
+            or off. Stays over the video, the controls fade without it */}
+        {assistedReading && (ball.on || ball.done) && (
           <View
             style={[styles.reading, { top: insets.top + 72, left: insets.left + 24 }]}
             pointerEvents="box-none"
           >
             <AssistedReading
+              pending={!ball.done}
+              reading={reading}
+              missing={
+                !calibration
+                  ? 'Court non placé : calibrez-le dans Infos pour lire les rebonds.'
+                  : bounces.length === 0
+                    ? 'Aucun rebond trouvé sur ce point.'
+                    : !shown
+                      ? 'Placez le replay sur un rebond : ◀ ▶ passent de l’un à l’autre.'
+                      : 'Ce rebond est hors du court placé.'
+              }
               open={readingOpen}
               onOpen={() => setReadingOpen(true)}
               onClose={() => setReadingOpen(false)}

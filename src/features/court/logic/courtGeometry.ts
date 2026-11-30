@@ -16,7 +16,7 @@ export type Segment = { from: Point; to: Point };
 export type CourtGeometry = { outline: Point[]; lines: Segment[] };
 
 /** Court (cm) to picture (fractions), from the 4 points; undefined if they make no quadrilateral */
-const courtToPicture = ({ corners, reference, turns }: Calibration) =>
+export const courtToPicture = ({ corners, reference, turns }: Calibration) =>
   homography(turned(REFERENCE_CORNERS[reference], turns), corners);
 
 export function courtGeometry(calibration: Calibration): CourtGeometry | undefined {

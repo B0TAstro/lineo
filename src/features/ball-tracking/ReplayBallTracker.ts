@@ -4,9 +4,11 @@ import { Store } from '@/shared/lib/Store';
 import type { FrameCandidates } from './logic/arc';
 import { type BallConfig } from './logic/ballConfig';
 import { type BallPoint, toBallPoint } from './logic/ballPoint';
+import { firstGap, spanAt, withSpan } from './logic/spans';
 import { trackClip } from './logic/trackClip';
-import type { ClipFrames, FrameSize } from './native/ClipFrames';
+import type { ClipFrames } from './native/ClipFrames';
 import type { BallDetector } from './native/OpenCvDetector';
+import type { FileTrack, PointTrack } from './PointTracks';
 
 /** Reading starts this long before the time on screen: the ball's path needs what came before. */
 const BEFORE_S = 1.5;
@@ -19,18 +21,35 @@ const CATCH_UP_S = 0.2;
 /** Half a frame at 120 fps: a frame this close to the time asked for is that frame. */
 const SAME_FRAME_S = 0.004;
 /**
- * The path is worked out again every so many frames read, and once reading has caught up. Each
- * time is on all the frames kept: not too often, it runs on the JS thread.
+ * The path is worked out again every so many frames read, and once reading has caught up. Not too
+ * often, it runs on the JS thread.
  */
 const TRACK_EVERY = 30;
-/** Frames older than this before the last one read are dropped: a long point played through. */
-const KEEP_S = 8;
+/**
+ * And each time on the frames of the last seconds only, not on the whole point: a long point
+ * would take longer and longer. What is older keeps the path it had.
+ */
+const WINDOW_S = 8;
+/** The first second of that window keeps its older path: an arc cut at the window's edge is worse */
+const WINDOW_EDGE_S = 1;
+/**
+ * A file of at most this many frames (30 s at 60 frames per second) gets its path worked out
+ * once more on all of it, when it has been read whole. Longer, it keeps the path found window
+ * by window: one pass over it would hold the JS thread too long.
+ */
+const WHOLE_MAX = 1800;
+/** Reading picks up this long before the end of what is known: the detector needs a few frames to start */
+const OVERLAP_S = 0.1;
+/** The time on screen has not moved for this long: the replay is paused, the rest of the point is read */
+const IDLE_MS = 600;
+/** With nothing to read, the reader looks again this often */
+const POLL_MS = 100;
 
 export type BallTrackState = {
   on: boolean;
-  /** The ball's path through the frames read, oldest first: drawn up to the time on screen. */
+  /** The ball's path through what has been read of the point, oldest first */
   points: BallPoint[];
-  /** Frames read around the time on screen, and how many of them show the ball. */
+  /** Frames read of the point, and how many of them show the ball. */
   frames: number;
   seen: number;
   /** Time OpenCV took on the last frame, in ms. */
@@ -42,35 +61,19 @@ export type BallTrackState = {
   /** Size of the analysed frames, for the figures in pixels. */
   frame: { width: number; height: number } | undefined;
   error: string | undefined;
-  /** The reading reached the end of the point's last file: the whole point has been analysed */
+  /** Every file of the point has been read from its first frame to its last */
   done: boolean;
 };
 
-const OFF: BallTrackState = {
-  on: false,
-  points: [],
-  frames: 0,
-  seen: 0,
-  ms: 0,
-  trackMs: 0,
-  video: undefined,
-  frame: undefined,
-  error: undefined,
-  done: false,
-};
-
-/** What has been read of one file: a run of frames in a row, and what the detector found in each. */
+/** One run of the reader through a file: frames in a row from `startS` */
 type Reading = {
   index: number;
-  size: FrameSize;
-  /** Where reading started, in the file: nothing is known before it. */
   startS: number;
-  /** The time on screen it was started for: until reading gets there, it is not "behind". */
+  /** The time it was started for: until reading gets there, it is not "behind". */
   aimS: number;
   /** Time of the last frame read; before the first, just before `startS`. */
   readS: number;
   ended: boolean;
-  frames: FrameCandidates[];
   /** Frames read since the path was last worked out. */
   untracked: number;
 };
@@ -78,17 +81,21 @@ type Reading = {
 /**
  * The ball tracked on the replay. While it is on, the frames around the time on screen are read
  * (native reader) and searched (OpenCV), from a little before it to a little after, and the ball's
- * path is worked out on all of them at once (`logic/trackClip`): a replay is a file, what comes
- * after a frame is known as well as what came before.
+ * path is worked out on them (`logic/trackClip`): a replay is a file, what comes after a frame is
+ * known as well as what came before.
  *
- * What has been read is kept: stepping back, pausing, playing again inside it costs nothing and
- * the path does not change. Reading only goes forward, so going back before it, or jumping far
- * ahead, starts a new reading. Nothing runs while it is off, nor while the match is filmed.
+ * What is read is kept for good, in the point's track (`PointTracks`): the candidates of each
+ * frame and which stretches of each file they cover. Reading only goes where nothing is known
+ * yet; while the replay is paused, it goes on to the stretches left, until the whole point is
+ * known (`done`). Turning it off only stops the reader and hides the path: turned on again, or
+ * back on this point later, it starts from what it knew. Nothing runs while it is off, nor while
+ * the match is filmed.
  */
 export class ReplayBallTracker {
-  readonly store = new Store<BallTrackState>(OFF);
+  readonly store: Store<BallTrackState>;
   private generation = 0;
   private target = 0;
+  private followedAt = 0;
   /** The generation the running pump works for: at most one pump per generation. */
   private pumping = -1;
   private reading: Reading | undefined;
@@ -98,27 +105,100 @@ export class ReplayBallTracker {
     private readonly frames: ClipFrames,
     private readonly detector: BallDetector,
     private readonly config: BallConfig,
-  ) {}
+    /** What is already known of this point, and where what is read goes */
+    private readonly track: PointTrack,
+  ) {
+    this.store = new Store<BallTrackState>({
+      on: false,
+      ms: 0,
+      trackMs: 0,
+      error: undefined,
+      ...this.known(),
+    });
+  }
 
+  /** Off: the reader stops and the path is hidden; what is known of the point stays */
   setOn(on: boolean) {
-    this.stop();
-    if (on) this.store.set({ ...OFF, on: true });
+    this.release();
+    this.store.set({ on, error: undefined, ...this.known() });
   }
 
   /** The time on screen, on the replay timeline: reading keeps a little ahead of it. */
   follow(timeS: number) {
     if (!this.store.get().on) return;
     this.target = timeS;
+    this.followedAt = performance.now();
     if (this.pumping !== this.generation) void this.pump(this.generation);
   }
 
-  /** Turns it off and lets the reader go (another point, the replay closed). */
+  /** Lets the reader go (another point, the replay closed). The point's track is kept. */
   stop() {
+    this.release();
+    this.store.set({ on: false });
+  }
+
+  private release() {
     this.generation++;
     this.reading = undefined;
     this.detector.reset();
     this.frames.close();
-    this.store.set(OFF);
+  }
+
+  /** What the point's track says, as the screen reads it: each file's path at its place in the point */
+  private known() {
+    const { files } = this.track;
+    const points = files.flatMap((file, i) => {
+      const offsetS = this.timeline.segments[i]?.offsetS ?? 0;
+      return offsetS === 0 ? file.points : file.points.map((point) => shifted(point, offsetS));
+    });
+    return {
+      points,
+      frames: files.reduce((sum, file) => sum + file.frames.length, 0),
+      seen: points.filter((point) => point.state === 'detected').length,
+      video: files.find((file) => file.video)?.video,
+      frame: files.find((file) => file.size)?.size,
+      done: files.every(
+        (file, i) => !firstGap(file.covered, this.timeline.segments[i]?.durationS ?? 0),
+      ),
+    };
+  }
+
+  /**
+   * Where to read next. `following`: around the time on screen, where nothing is known yet,
+   * starting at the time on screen if what is known stops before it, else at the end of what is
+   * known; then, once the replay is paused, the first stretch of the point nothing is known of.
+   * Undefined when there is nothing to read for now.
+   */
+  private wanted():
+    { index: number; fromS: number; toS: number; aimS: number; following: boolean } | undefined {
+    const { index, localS } = locate(this.timeline, this.target);
+    const segment = this.timeline.segments[index];
+    const file = this.track.files[index];
+    if (!segment || !file) return undefined;
+    const toS = Math.min(segment.durationS, localS + AHEAD_S);
+    const now = spanAt(file.covered, localS);
+    if (now && now.to < toS - SAME_FRAME_S) {
+      return { index, fromS: Math.max(0, now.to - OVERLAP_S), toS, aimS: localS, following: true };
+    }
+    if (!now) {
+      // Nothing known at the time on screen: from a little before it, or from where what is
+      // known before it stops
+      const before = spanAt(file.covered, Math.max(0, localS - BEFORE_S));
+      const fromS = before ? before.to - OVERLAP_S : localS - BEFORE_S;
+      return { index, fromS: Math.max(0, fromS), toS, aimS: localS, following: true };
+    }
+    if (performance.now() - this.followedAt < IDLE_MS) return undefined;
+    for (let i = 0; i < this.track.files.length; i++) {
+      const gap = firstGap(
+        this.track.files[i]?.covered ?? [],
+        this.timeline.segments[i]?.durationS ?? 0,
+      );
+      if (gap) {
+        const from = Math.max(0, gap.from - OVERLAP_S);
+        return { index: i, fromS: from, toS: gap.to, aimS: from, following: false };
+      }
+    }
+    return undefined;
   }
 
   private async pump(generation: number) {
@@ -126,37 +206,62 @@ export class ReplayBallTracker {
     try {
       for (;;) {
         if (generation !== this.generation) return;
-        const { index, localS } = locate(this.timeline, this.target);
-        const segment = this.timeline.segments[index];
-        if (!segment) return;
+        const want = this.wanted();
         const reading = this.reading;
-
-        // Another file, or back before what was read: from well before the time on screen
-        if (!reading || reading.index !== index || localS < reading.startS - SAME_FRAME_S) {
-          await this.open(index, Math.max(0, localS - BEFORE_S), localS);
+        if (!want) {
+          if (reading && reading.untracked > 0) this.trackWindow(reading);
+          // Nothing to read for now: either the replay plays on and what it needs is ready, or it
+          // is paused and the rest of the point waits for it to have been still a moment
+          if (this.store.get().done) return;
+          await new Promise<void>((resolve) => setTimeout(resolve, POLL_MS));
           continue;
         }
-        // Too far behind (a jump ahead, or playback faster than the analysis): from just before it
-        if (localS - Math.max(reading.readS, reading.aimS) > MAX_LAG_S) {
-          await this.open(index, Math.max(0, localS - CATCH_UP_S), localS);
+        const here = reading && reading.index === want.index && !reading.ended;
+        // Too far behind the time on screen (a jump ahead, playback faster than the analysis):
+        // from just before it. Measured from where the reader is, not from what it was asked for;
+        // the stretch skipped is read later, in a pause
+        if (
+          here &&
+          want.following &&
+          want.aimS >= reading.startS - SAME_FRAME_S &&
+          want.aimS - Math.max(reading.readS, reading.aimS) > MAX_LAG_S
+        ) {
+          if (reading.untracked > 0) this.trackWindow(reading);
+          await this.open(want.index, Math.max(0, want.aimS - CATCH_UP_S), want.aimS);
           continue;
         }
-        if (reading.ended || reading.readS >= localS + AHEAD_S - SAME_FRAME_S) {
-          if (reading.untracked > 0) this.track(reading);
-          const last = reading.index === this.timeline.segments.length - 1;
-          if (reading.ended && last && !this.store.get().done) this.store.set({ done: true });
-          return;
+        // Another file, back before this run (the time on screen for the replay, the stretch for
+        // a pause), or a stretch further on: a new run
+        const back = want.following ? want.aimS : want.fromS;
+        if (
+          !here ||
+          back < reading.startS - SAME_FRAME_S ||
+          want.fromS > reading.readS + OVERLAP_S + MAX_LAG_S
+        ) {
+          if (reading && reading.untracked > 0) this.trackWindow(reading);
+          await this.open(want.index, want.fromS, want.aimS);
+          continue;
+        }
+        if (reading.readS >= want.toS - SAME_FRAME_S) {
+          if (reading.untracked > 0) this.trackWindow(reading);
+          continue;
         }
 
         const pixels = await this.frames.next();
         if (generation !== this.generation) return;
+        const file = this.track.files[reading.index];
+        const segment = this.timeline.segments[reading.index];
+        if (!file || !segment) return;
         if (pixels.byteLength === 0) {
+          // The reader met the end: only now is the end of the file known
           reading.ended = true;
+          file.covered = withSpan(file.covered, { from: reading.startS, to: segment.durationS });
+          this.trackWindow(reading);
           continue;
         }
         reading.readS = this.frames.time();
-        this.search(reading, pixels);
-        if (reading.untracked >= TRACK_EVERY) this.track(reading);
+        this.search(reading, file, pixels);
+        if (reading.untracked >= TRACK_EVERY) this.trackWindow(reading);
       }
     } catch (reason) {
       if (generation === this.generation) this.store.set({ error: String(reason) });
@@ -168,7 +273,8 @@ export class ReplayBallTracker {
   private async open(index: number, startS: number, aimS: number) {
     const generation = this.generation;
     const segment = this.timeline.segments[index];
-    if (!segment) return;
+    const file = this.track.files[index];
+    if (!segment || !file) return;
     const size = await this.frames.open(
       segment.path,
       startS,
@@ -180,50 +286,95 @@ export class ReplayBallTracker {
     this.detector.reset();
     this.reading = {
       index,
-      size,
       startS,
       aimS,
       readS: startS - SAME_FRAME_S,
       ended: false,
-      frames: [],
       untracked: 0,
     };
-    // The path already drawn stays until the new reading has one: no blink on a step back
-    this.store.set({
-      video: { width: size.videoWidth, height: size.videoHeight },
-      frame: { width: size.width, height: size.height },
-    });
+    file.size = { width: size.width, height: size.height };
+    file.video = { width: size.videoWidth, height: size.videoHeight };
+    this.store.set({ video: file.video, frame: file.size });
   }
 
-  /** One more frame for the detector: the frames it can now judge join what was read. */
-  private search(reading: Reading, pixels: ArrayBuffer) {
+  /** One more frame for the detector: the frames it can now judge join what is known of the file. */
+  private search(reading: Reading, file: FileTrack, pixels: ArrayBuffer) {
+    const size = file.size;
+    if (!size) return;
     const start = performance.now();
-    const { width, height } = reading.size;
     // It judges a frame against the ones after it: its answers are a frame or two behind, and
     // carry their own time. A repeated frame (screen recordings) gets no answer.
-    const judged = this.detector.detect({ pixels, width, height, format: 'rgb' }, reading.readS);
+    const judged = this.detector.detect({ pixels, ...size, format: 'rgb' }, reading.readS);
     this.store.set({ ms: performance.now() - start });
-    reading.frames.push(...judged);
     reading.untracked += judged.length;
-
-    const oldest = reading.readS - KEEP_S;
-    if ((reading.frames[0]?.t ?? Infinity) < oldest) {
-      reading.frames = reading.frames.filter((frame) => frame.t >= oldest);
-      reading.startS = Math.max(reading.startS, oldest);
-    }
+    addFrames(file, judged);
+    file.covered = withSpan(file.covered, { from: reading.startS, to: reading.readS });
   }
 
-  /** The ball's path through everything read so far, for the drawing. */
-  private track(reading: Reading) {
-    const offsetS = this.timeline.segments[reading.index]?.offsetS ?? 0;
-    const start = performance.now();
-    const balls = trackClip(reading.frames, reading.size, this.config);
+  /**
+   * The ball's path through the last seconds read, put in place of what was known of them. The
+   * rest of the file keeps its path. Times are the file's own: the point places it
+   */
+  private trackWindow(reading: Reading) {
     reading.untracked = 0;
-    this.store.set({
-      points: balls.map((ball) => toBallPoint(ball, reading.size, offsetS)),
-      frames: reading.frames.length,
-      seen: balls.filter((ball) => ball.state === 'detected').length,
-      trackMs: performance.now() - start,
-    });
+    const file = this.track.files[reading.index];
+    const size = file?.size;
+    if (!file || !size) return;
+    const start = performance.now();
+    const durationS = this.timeline.segments[reading.index]?.durationS ?? 0;
+    if (!file.settled && !firstGap(file.covered, durationS) && file.frames.length <= WHOLE_MAX) {
+      // The file is known from end to end: its path once more, on all of it at once. Read in
+      // several runs, it had seams where a run started; this is the path that stays.
+      file.points = trackClip(file.frames, size, this.config).map((ball) =>
+        toBallPoint(ball, size),
+      );
+      file.settled = true;
+      this.store.set({ ...this.known(), trackMs: performance.now() - start });
+      return;
+    }
+    if (file.settled) return;
+    const fromS = Math.max(reading.startS, reading.readS - WINDOW_S);
+    const window = file.frames.filter((frame) => frame.t >= fromS && frame.t <= reading.readS);
+    const balls = trackClip(window, size, this.config);
+    // An arc cut by the window's edge is worse than the one found earlier with what came before
+    const older = file.frames.some((frame) => frame.t < fromS - SAME_FRAME_S);
+    const keepUntil = fromS + (older ? WINDOW_EDGE_S : 0);
+    const until = reading.readS;
+    const fresh = balls
+      .map((ball) => toBallPoint(ball, size))
+      .filter((point) => point.t >= keepUntil);
+    file.points = [
+      ...file.points.filter((point) => point.t < keepUntil || point.t > until),
+      ...fresh,
+    ].sort((a, b) => a.t - b.t);
+    this.store.set({ ...this.known(), trackMs: performance.now() - start });
   }
+}
+
+/** A point of a file's path, placed in the point: the file starts `offsetS` into it */
+const shifted = (point: BallPoint, offsetS: number): BallPoint => ({
+  ...point,
+  t: point.t + offsetS,
+  ...(point.flight !== undefined && { flight: point.flight + offsetS }),
+});
+
+/**
+ * The frames just judged join those known of the file, in place of what was known at their
+ * times. Reading on past everything known, the usual case, only appends: a long point is not
+ * copied again at every frame
+ */
+function addFrames(file: FileTrack, judged: readonly FrameCandidates[]) {
+  const first = judged[0];
+  const last = judged.at(-1);
+  if (!first || !last) return;
+  const newest = file.frames.at(-1);
+  if (!newest || newest.t < first.t - SAME_FRAME_S) {
+    file.frames.push(...judged);
+    return;
+  }
+  file.frames = [
+    ...file.frames.filter((frame) => frame.t < first.t - SAME_FRAME_S),
+    ...judged,
+    ...file.frames.filter((frame) => frame.t > last.t + SAME_FRAME_S),
+  ];
 }

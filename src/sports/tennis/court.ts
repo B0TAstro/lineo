@@ -17,3 +17,7 @@ export type Format = 'singles' | 'doubles';
  * match is played is filed under it: the ball tracking's and the court detection's
  */
 export type Terrain = `${Place}-${Surface}-${Format}`;
+
+/** Singles or doubles, read back from a terrain's name */
+export const formatOf = (terrain: Terrain): Format =>
+  terrain.endsWith('-doubles') ? 'doubles' : 'singles';

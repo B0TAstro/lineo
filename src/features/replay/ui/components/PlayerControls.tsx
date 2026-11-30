@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { colors } from '@/shared/ui/theme';
 
-/** Over the middle of the video: one frame back, the previous sound, play, the next sound, one frame on */
+/** Over the middle of the video: one frame back, the previous sound or bounce, play, the next one, one frame on */
 export function PlayerControls({
   playing,
   hasPeaks,
@@ -22,7 +22,7 @@ export function PlayerControls({
       <Round icon="frameBack" label="Image précédente" onPress={() => onStepFrame(-1)} />
       <Round
         icon="rewind"
-        label="Son précédent"
+        label="Son ou rebond précédent"
         disabled={!hasPeaks}
         onPress={() => onJumpToPeak(-1)}
       />
@@ -36,7 +36,7 @@ export function PlayerControls({
       </Pressable>
       <Round
         icon="forward"
-        label="Son suivant"
+        label="Son ou rebond suivant"
         disabled={!hasPeaks}
         onPress={() => onJumpToPeak(1)}
       />

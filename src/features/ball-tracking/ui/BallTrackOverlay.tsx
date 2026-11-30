@@ -6,7 +6,7 @@ import { colors } from '@/shared/ui/theme';
 
 import { BALL_CONFIG } from '../logic/ballConfig';
 import type { BallPoint } from '../logic/ballPoint';
-import type { BounceMark } from '../logic/bounceMarks';
+import { type BounceMark, onScreen } from '../logic/bounceMarks';
 
 /**
  * A point closer than this to the time on screen is the ball "now": while the replay plays, the
@@ -24,7 +24,7 @@ type Px = { x: number; y: number };
 
 /**
  * The ball over the replay: a lemon sphere where the tracking puts it, a light white trail behind,
- * and a mark on the ground at each bounce. Lives inside the zoomable view, so it zooms with the
+ * and a mark on the ground at each probable bounce, around its moment. Lives inside the zoomable view, so it zooms with the
  * video. A help to read the picture, never a verdict
  */
 export function BallTrackOverlay({
@@ -34,7 +34,7 @@ export function BallTrackOverlay({
   timeS,
 }: {
   points: readonly BallPoint[];
-  /** UI only: drawn at every loud sound, see `bounceMarks` */
+  /** The probable bounces: each shows around its moment, fainter when no sound came with it */
   bounces?: readonly BounceMark[];
   /** Size of the picture, for its shape: placed as resizeMode "contain" places it */
   video: { width: number; height: number };
@@ -53,6 +53,7 @@ export function BallTrackOverlay({
   const last = past.at(-1);
   const now = last && timeS - last.t <= NOW_TOLERANCE_S ? last : undefined;
   const trail = now ? recentTrail(past, BALL_CONFIG.trailLength) : [];
+  const marks = bounces.filter((mark) => onScreen(mark, timeS));
 
   return (
     <View
@@ -61,41 +62,38 @@ export function BallTrackOverlay({
       onLayout={(e) => setStage(e.nativeEvent.layout)}
     >
       <Svg style={StyleSheet.absoluteFill}>
-        {bounces
-          .filter((mark) => mark.t <= timeS)
-          .map((mark) => {
-            const at = toPx(mark.x, mark.y);
-            return (
-              <Ellipse
-                key={`mark-${mark.t}`}
-                cx={at.x}
-                cy={at.y}
-                rx={MARK.rx}
-                ry={MARK.ry}
-                fill={colors.accent}
-                fillOpacity={0.15}
-                stroke={colors.accent}
-                strokeWidth={2}
-                strokeDasharray="8 6"
-              />
-            );
-          })}
-        {bounces
-          .filter((mark) => mark.t <= timeS)
-          .map((mark) => {
-            const at = toPx(mark.x, mark.y);
-            return (
-              <Circle
-                key={`ball-${mark.t}`}
-                cx={at.x}
-                cy={at.y}
-                r={MARK.ball}
-                fill={colors.accent}
-                stroke={colors.bg}
-                strokeWidth={2}
-              />
-            );
-          })}
+        {marks.map((mark) => {
+          const at = toPx(mark.x, mark.y);
+          return (
+            <Ellipse
+              key={`mark-${mark.t}`}
+              cx={at.x}
+              cy={at.y}
+              rx={MARK.rx}
+              ry={MARK.ry}
+              fill={colors.accent}
+              fillOpacity={0.15}
+              stroke={colors.accent}
+              strokeWidth={2}
+              strokeOpacity={mark.heard ? 1 : 0.6}
+              strokeDasharray="8 6"
+            />
+          );
+        })}
+        {marks.map((mark) => {
+          const at = toPx(mark.x, mark.y);
+          return (
+            <Circle
+              key={`ball-${mark.t}`}
+              cx={at.x}
+              cy={at.y}
+              r={MARK.ball}
+              fill={colors.accent}
+              stroke={colors.bg}
+              strokeWidth={2}
+            />
+          );
+        })}
 
         {/* The trail: white, fading out away from now */}
         {trail.slice(1).map((point, i) => {

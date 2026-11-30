@@ -94,11 +94,15 @@ export class SegmentRecorder implements VideoRecorder {
     return (await this.startSegment()) ?? Date.now();
   }
 
-  cancel() {
+  /** Stops and throws away the files in progress; resolves once the camera has let them go */
+  async cancel(): Promise<void> {
     this.setRunning(false);
     clearTimeout(this.timer);
-    for (const recorder of this.active.keys()) recorder.cancelRecording().catch(() => {});
+    const cancelled = [...this.active.keys()].map((recorder) =>
+      recorder.cancelRecording().catch(() => {}),
+    );
     this.active.clear();
+    await Promise.all(cancelled);
   }
 
   private setRunning(running: boolean) {

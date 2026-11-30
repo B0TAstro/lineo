@@ -34,7 +34,7 @@ export function useClipRecorder(
   }, [clips, recording]);
 
   // Nothing outlives the match: every clip is deleted (GDPR)
-  useEffect(() => () => clips.discard(), [clips]);
+  useEffect(() => () => void clips.discard(), [clips]);
 
   return { stats, clips, lastFile };
 }

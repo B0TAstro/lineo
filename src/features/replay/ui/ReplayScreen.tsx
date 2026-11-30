@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
-import type { CourtGeometry } from '@/features/court';
+import type { PointTracks } from '@/features/ball-tracking';
+import { type Calibration, type CourtGeometry, useClipCourt } from '@/features/court';
 import type { Terrain } from '@/sports/tennis';
 
 import { ClipPlayer } from './ClipPlayer';
@@ -19,12 +20,23 @@ type Props = {
   trackingShowsCourt: boolean;
   replayStart: 'start' | 'end';
   terrain: Terrain;
-  /** This phone's court calibration, if any: for the match's points, not the test videos */
+  /** The ball tracking kept for the match: moving between points loses none of it */
+  tracks: PointTracks;
+  /** This phone's court calibration, if any: for the match's points (a test video finds its own) */
   courtLines: CourtGeometry | undefined;
+  /** The same court as placed: what a bounce is measured on */
+  calibration: Calibration | undefined;
   sides: readonly [Side, Side];
   onOutcome: (outcome: ReplayOutcome) => void;
   onClose: () => void;
 };
+
+/** Dev builds only: where the search for a test video's court stands, next to its title */
+const DEV_COURT = {
+  searching: 'court : recherche…',
+  found: 'court trouvé',
+  missing: 'court introuvable',
+} as const;
 
 /** Shown when `npm run dev:videos` has not been run on this phone */
 const NO_DEV_VIDEOS: ReplayClip = {
@@ -42,7 +54,9 @@ export function ReplayScreen({
   trackingShowsCourt,
   replayStart,
   terrain,
+  tracks,
   courtLines,
+  calibration,
   sides,
   onOutcome,
   onClose,
@@ -53,6 +67,8 @@ export function ReplayScreen({
 
   const shown = devClips ?? clips;
   const clip = shown[index];
+  // A test video has its own court, found in the video: this camera did not film it
+  const devCourt = useClipCourt(devClips ? clip?.segments[0] : undefined, terrain);
   if (!clip) return null;
 
   const toggleDevVideos = () => {
@@ -68,7 +84,7 @@ export function ReplayScreen({
   };
 
   const point: PointNav = {
-    section: `${clip.subtitle} · ${index + 1}/${shown.length}`,
+    section: `${clip.subtitle} · ${index + 1}/${shown.length}${devClips && clip.segments.length > 0 ? ` · ${DEV_COURT[devCourt.status]}` : ''}`,
     title: clip.title,
     onPrevious: index > 0 ? () => setIndex(index - 1) : undefined,
     onNext: index < shown.length - 1 ? () => setIndex(index + 1) : undefined,
@@ -79,7 +95,9 @@ export function ReplayScreen({
       segments={clip.segments}
       fps={clip.fps ?? fps}
       terrain={terrain}
-      courtLines={devClips ? undefined : courtLines}
+      tracks={tracks}
+      courtLines={devClips ? devCourt.geometry : courtLines}
+      calibration={devClips ? devCourt.calibration : calibration}
       assistedReading={assistedReading}
       trackingShowsCourt={trackingShowsCourt}
       replayStart={replayStart}

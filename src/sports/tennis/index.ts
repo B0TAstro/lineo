@@ -1,5 +1,6 @@
 export { expectedPhrasings, fullScorePhrasings } from './announce';
 export type { Court, Format, Place, Surface, Terrain } from './court';
+export { formatOf } from './court';
 export { pointText, roleLabel, scoreLabel, sideName } from './labels';
 export type { MatchSetup, SetupForm } from './matchSetup';
 export type { SetScore } from './setScores';

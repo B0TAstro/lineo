@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { VarSummary } from '@/features/replay';
@@ -14,7 +14,8 @@ import type { HandPoint } from '../logic/handPoints';
 /**
  * The end of the match, on every phone: who won, the score of every set, what the VAR did, every
  * + and − tapped by hand (they count with no confirmation: everyone sees them here, and where),
- * and the proof that the videos are gone (they are deleted as this screen opens)
+ * and the proof that the videos are gone (they are deleted as this screen opens: until none is
+ * left, it says they are being deleted)
  */
 export function MatchEndScreen({
   state,
@@ -22,6 +23,7 @@ export function MatchEndScreen({
   teams,
   vars,
   handPoints,
+  videosGone,
   durationMs,
   averageVarMs,
 }: {
@@ -31,6 +33,8 @@ export function MatchEndScreen({
   teams: Record<SideId, string[]> | undefined;
   vars: VarSummary;
   handPoints: HandPoint[];
+  /** Every video of the match has been deleted from this phone */
+  videosGone: boolean;
   durationMs: number;
   averageVarMs: number | undefined;
 }) {
@@ -109,25 +113,29 @@ export function MatchEndScreen({
               label="Litiges réglés sans rejouer"
               value={`${vars.settled} sur ${vars.closed}`}
               accent
+              last
             />
-            <Figure label="Points mis à la main" value={String(handPoints.length)} last />
           </View>
+          {/* Every + and − tapped by hand, only when there were some: 3 lines, the rest scrolls */}
           {handPoints.length > 0 && (
-            <ScrollView style={styles.hand} contentContainerStyle={styles.handContent}>
-              {handPoints.map((point, i) => (
-                <View key={i} style={styles.handRow}>
-                  <Text style={[styles.handSign, !point.added && styles.handRemoved]}>
-                    {point.added ? '+1' : '−1'}
-                  </Text>
-                  <Text style={styles.handName} numberOfLines={1}>
-                    {point.name}
-                  </Text>
-                  <Text style={styles.handDetail} numberOfLines={1}>
-                    {point.score} · {point.phone}
-                  </Text>
-                </View>
-              ))}
-            </ScrollView>
+            <View style={styles.handBlock}>
+              <Text style={styles.caption}>Points à la main : {handPoints.length}</Text>
+              <ScrollView style={styles.hand} contentContainerStyle={styles.handContent}>
+                {handPoints.map((point, i) => (
+                  <View key={i} style={styles.handRow}>
+                    <Text style={[styles.handSign, !point.added && styles.handRemoved]}>
+                      {point.added ? '+1' : '−1'}
+                    </Text>
+                    <Text style={styles.handName} numberOfLines={1}>
+                      {point.name}
+                    </Text>
+                    <Text style={styles.handDetail} numberOfLines={1}>
+                      {point.score} · {point.phone}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
           )}
           {averageVarMs !== undefined && (
             <Text style={styles.caption}>
@@ -139,14 +147,24 @@ export function MatchEndScreen({
 
       <View style={styles.footer}>
         <View style={styles.deleted}>
-          <Icon name="check" />
-          <Text style={styles.deletedText}>Vidéos supprimées</Text>
+          {videosGone ? (
+            <Icon name="check" />
+          ) : (
+            <ActivityIndicator size="small" color={colors.accent} />
+          )}
+          <Text style={styles.deletedText}>
+            {videosGone ? 'Vidéos supprimées' : 'Suppression des vidéos…'}
+          </Text>
         </View>
         <Button label="Terminer" onPress={() => router.replace('/')} style={styles.done} />
       </View>
     </SafeAreaView>
   );
 }
+
+/** One line of the hand points, and the space between two */
+const HAND_LINE = 20;
+const HAND_GAP = 6;
 
 /** 1 h 24, or 42 min under an hour */
 function duration(ms: number): string {
@@ -182,7 +200,14 @@ const styles = StyleSheet.create({
     paddingVertical: space.l,
     justifyContent: 'space-between',
   },
-  columns: { flexDirection: 'row', justifyContent: 'space-between', gap: 48 },
+  // Takes the room between the top and the footer, never more: the footer stays where it is
+  columns: {
+    flex: 1,
+    minHeight: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 48,
+  },
   left: { flex: 1, maxWidth: 400 },
   section: { ...type.section, color: colors.accent },
   title: { fontFamily: fonts.light, fontSize: 40, letterSpacing: -0.8, color: colors.text },
@@ -236,9 +261,11 @@ const styles = StyleSheet.create({
   figureValue: { fontFamily: fonts.light, fontSize: 20, color: colors.text },
   figureAccent: { color: colors.accent },
   caption: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim },
-  hand: { maxHeight: 120, flexGrow: 0 },
-  handContent: { gap: 6 },
-  handRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  handBlock: { gap: 6 },
+  // 3 lines of 20, 6 apart: the rest scrolls
+  hand: { maxHeight: 3 * HAND_LINE + 2 * HAND_GAP, flexGrow: 0 },
+  handContent: { gap: HAND_GAP },
+  handRow: { height: HAND_LINE, flexDirection: 'row', alignItems: 'center', gap: space.s },
   handSign: {
     width: 26,
     fontFamily: fonts.medium,
@@ -249,7 +276,7 @@ const styles = StyleSheet.create({
   handRemoved: { color: colors.warning },
   handName: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: colors.text },
   handDetail: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim },
-  footer: { flexDirection: 'row', gap: 48 },
+  footer: { flexDirection: 'row', gap: 48, marginTop: space.m },
   deleted: {
     flex: 1,
     maxWidth: 436,

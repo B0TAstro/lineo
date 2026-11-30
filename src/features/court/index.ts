@@ -1,7 +1,12 @@
 export type { CalibrationState } from './CourtCalibration';
 export type { CourtClip, CourtFinderState } from './CourtFinder';
 export type { Calibration, CourtGeometry } from './logic/courtGeometry';
+export type { AssistedReading } from './logic/assistedReading';
+export { assistedReading } from './logic/assistedReading';
+export { cameraView } from './logic/cameraView';
+export type { BoundaryLine } from './logic/readBounce';
 export { CalibrationLayer } from './ui/CalibrationLayer';
 export { CourtLinesOverlay } from './ui/CourtLinesOverlay';
+export { useClipCourt } from './useClipCourt';
 export { useCourtCalibration } from './useCourtCalibration';
 export { useCourtFinder } from './useCourtFinder';

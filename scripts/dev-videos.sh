@@ -15,10 +15,16 @@ if [ -z "${DEVICE:-}" ]; then
   xcrun devicectl list devices --json-output "$TMP/devices.json" >/dev/null
   DEVICE="$(node -e '
     const { devices } = require(process.argv[1]).result;
-    const phone = devices.find((d) =>
+    const phones = devices.filter((d) =>
       d.hardwareProperties?.reality === "physical" &&
       d.connectionProperties?.tunnelState !== "unavailable");
-    if (phone) console.log(phone.identifier);
+    // Several phones in reach (one of a teammate too): never pick one at random
+    if (phones.length > 1) {
+      const list = phones.map((d) => `  ${d.deviceProperties?.name} → DEVICE=${d.identifier}`);
+      console.error(["✗ several iPhones in reach, pick one:", ...list].join("\n"));
+      process.exit(2);
+    }
+    if (phones[0]) console.log(phones[0].identifier);
   ' "$TMP/devices.json")"
 fi
 if [ -z "$DEVICE" ]; then

@@ -16,6 +16,8 @@ export type BallPoint = {
   ay: number;
   state: BallState;
   missed: number;
+  /** Replay only: when the flight this point is on starts, on the same clock as `t` */
+  flight?: number;
 };
 
 /** From the tracker's pixels of the analysed frame to fractions of it. */
@@ -35,5 +37,6 @@ export function toBallPoint(
     ay: ball.ay / frame.height,
     state: ball.state,
     missed: ball.missed,
+    ...(ball.flight !== undefined && { flight: offsetS + ball.flight }),
   };
 }
