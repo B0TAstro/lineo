@@ -114,11 +114,19 @@ export function MatchScreen({ session }: { session: MatchSession }) {
   const [clock] = useState(() => new MatchClock());
   useEffect(() => clock.varChanged(view.varOpen), [clock, view.varOpen]);
   useEffect(() => clock.pausedChanged(paused), [clock, paused]);
-  // Nothing outlives the match (GDPR): the videos go as soon as it is won, the end screen says so
+  // Nothing outlives the match (GDPR): the videos go as soon as it is won, and the end screen says
+  // so once none is left (until then it says they are being deleted)
+  const [videosGone, setVideosGone] = useState(false);
   useEffect(() => {
     if (!matchOver) return;
     clock.finish();
-    clips.discard();
+    let shown = true;
+    void clips.discard().then(() => {
+      if (shown) setVideosGone(true);
+    });
+    return () => {
+      shown = false;
+    };
   }, [matchOver, clock, clips]);
   const link = linkStatus(session);
 
@@ -136,6 +144,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
         teams={session.form.teams}
         vars={vars}
         handPoints={handPoints(setup, log)}
+        videosGone={videosGone}
         {...clock.summary()}
       />
     );

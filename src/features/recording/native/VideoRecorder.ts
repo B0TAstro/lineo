@@ -11,7 +11,7 @@ export interface VideoRecorder {
   start(): void;
   stop(): Promise<void>;
   cut(): Promise<number>;
-  cancel(): void;
+  cancel(): Promise<void>;
 }
 
 export type RecorderEvents = {
