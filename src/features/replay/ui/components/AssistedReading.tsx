@@ -23,8 +23,9 @@ const percent = (share: number) => Math.round((share >= 0.5 ? share : 1 - share)
  * 1. `pending`: a small pill, « en cours », while the point has not been read to its end;
  * 2. open: how likely the ball was out, the gauge from in to out, and the figures behind it;
  * 3. folded by the player into a pill, to give the picture its room back.
- * With no reading to show (no court placed, no bounce found), the card says why instead of a
- * figure: the app never shows a number it did not work out.
+ * The card (the mockup) only ever holds a reading: with none to show (no court placed, no bounce
+ * found, the replay not on a bounce), a pill says why instead of an empty card with dashes. The
+ * app never shows a number it did not work out.
  */
 export function AssistedReading({
   pending,
@@ -37,7 +38,7 @@ export function AssistedReading({
   /** The point is still being read: nothing to show yet */
   pending: boolean;
   reading: Reading | undefined;
-  /** Why there is no reading, once the point has been read */
+  /** Why there is no reading, once the point has been read: shown in the pill */
   missing: string;
   open: boolean;
   onOpen: () => void;
@@ -52,8 +53,20 @@ export function AssistedReading({
     );
   }
 
-  const headline = reading ? `${percent(reading.outShare)} %` : '— %';
-  const word = reading ? verdictWord(reading.outShare) : '';
+  // Nothing to read here: why, in a pill, never an empty card
+  if (!reading) {
+    return (
+      <View style={styles.pill} accessibilityLabel={`Lecture assistée : ${missing}`}>
+        <Icon name="sparkle" size={16} color={colors.accent} />
+        <Text style={styles.pillText} numberOfLines={2}>
+          {missing}
+        </Text>
+      </View>
+    );
+  }
+
+  const headline = `${percent(reading.outShare)} %`;
+  const word = verdictWord(reading.outShare);
 
   if (!open) {
     return (
@@ -64,7 +77,9 @@ export function AssistedReading({
         style={styles.pill}
       >
         <Icon name="sparkle" size={16} color={colors.accent} />
-        <Text style={styles.pillText}>{reading ? `${headline} ${word}` : 'Pas de lecture'}</Text>
+        <Text style={styles.pillText}>
+          {headline} {word}
+        </Text>
         <Icon name="chevronRight" size={16} />
       </Pressable>
     );
@@ -92,7 +107,7 @@ export function AssistedReading({
       </View>
 
       <View style={styles.gaugeBlock}>
-        <Gauge share={reading?.outShare} />
+        <Gauge share={reading.outShare} />
         <View style={styles.gaugeLabels}>
           <Text style={styles.gaugeLabel}>Dedans</Text>
           <Text style={styles.gaugeLabel}>Incertain</Text>
@@ -101,18 +116,9 @@ export function AssistedReading({
       </View>
 
       <View style={styles.rule} />
-      {reading ? (
-        <>
-          <Figure label="Rebond" value={distance(reading.outBy)} />
-          <Figure label="Ligne" value={LINE[reading.line]} />
-          <Figure
-            label="Marge d’erreur"
-            value={`± ${Math.max(1, Math.round(reading.margin))} cm`}
-          />
-        </>
-      ) : (
-        <Text style={styles.missing}>{missing}</Text>
-      )}
+      <Figure label="Rebond" value={distance(reading.outBy)} />
+      <Figure label="Ligne" value={LINE[reading.line]} />
+      <Figure label="Marge d’erreur" value={`± ${Math.max(1, Math.round(reading.margin))} cm`} />
     </View>
   );
 }
@@ -168,7 +174,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(212,245,60,0.35)',
-    backgroundColor: 'rgba(10,10,10,0.88)',
+    // Nearly opaque, as in the mockup: the figures stay readable over a bright court
+    backgroundColor: 'rgba(12,14,12,0.94)',
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   section: {
@@ -197,8 +204,8 @@ const styles = StyleSheet.create({
   figure: { flexDirection: 'row', justifyContent: 'space-between' },
   figureLabel: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim },
   figureValue: { fontFamily: fonts.regular, fontSize: 12, color: colors.text },
-  missing: { fontFamily: fonts.light, fontSize: 12, lineHeight: 17, color: colors.textDim },
   pill: {
+    maxWidth: 280,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -210,5 +217,5 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(212,245,60,0.35)',
     backgroundColor: 'rgba(10,10,10,0.88)',
   },
-  pillText: { fontFamily: fonts.regular, fontSize: 13, color: colors.text },
+  pillText: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, color: colors.text },
 });

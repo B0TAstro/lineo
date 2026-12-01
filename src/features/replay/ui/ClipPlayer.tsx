@@ -21,7 +21,6 @@ import {
 } from '@/features/court';
 import { buildTimeline, locate, type Segment } from '@/features/recording';
 import { stopBeforePeak, useSoundPeaks } from '@/features/sound-peaks';
-import { DEV_TOOLS } from '@/shared/lib/devTools';
 import { toUri } from '@/shared/native/files';
 import { Fade } from '@/shared/ui/Fade';
 import { colors, fonts } from '@/shared/ui/theme';
@@ -286,8 +285,9 @@ export function ClipPlayer({
           )}
         </ZoomableView>
 
-        {/* Dev builds only: the tracking's figures, to tune it on a court */}
-        {DEV_TOOLS && ball.on && ball.frame && (
+        {/* Dev builds only, never in a release (even with the dev tools): the tracking's figures, to
+            tune it on a court */}
+        {__DEV__ && ball.on && ball.frame && (
           <View style={[styles.hud, { bottom: insets.bottom + 72 }]} pointerEvents="none">
             <BallHud
               points={ball.points}
@@ -371,12 +371,12 @@ export function ClipPlayer({
               reading={reading}
               missing={
                 !calibration
-                  ? 'Court non placé : calibrez-le dans Infos pour lire les rebonds.'
+                  ? 'Court non placé : calibrez-le dans Infos'
                   : bounces.length === 0
-                    ? 'Aucun rebond trouvé sur ce point.'
+                    ? 'Aucun rebond trouvé sur ce point'
                     : !shown
-                      ? 'Placez le replay sur un rebond : ◀ ▶ passent de l’un à l’autre.'
-                      : 'Ce rebond est hors du court placé.'
+                      ? 'Avancez jusqu’à un rebond'
+                      : 'Rebond hors du court placé'
               }
               open={readingOpen}
               onOpen={() => setReadingOpen(true)}

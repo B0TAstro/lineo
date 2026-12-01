@@ -277,8 +277,9 @@ export function MatchScreen({ session }: { session: MatchSession }) {
             <BallTrackOverlay points={liveBall.trail} video={liveBall.frame} timeS={liveBall.t} />
           ) : undefined
         }
+        // The live tracking's figures: dev builds only, never in a release
         dev={
-          liveBall.onFrame && liveBall.frame ? (
+          __DEV__ && liveBall.onFrame && liveBall.frame ? (
             <BallHud
               points={liveBall.trail}
               timeS={liveBall.t}
