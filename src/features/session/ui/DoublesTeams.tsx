@@ -5,14 +5,17 @@ import { TextField } from '@/shared/ui/TextField';
 import { colors, fonts, space, type } from '@/shared/ui/theme';
 
 /**
- * UI only: doubles are not scored yet (a side holds one player in `toMatchSetup`). The screen
- * collects the teams as in the mockup; the match is then played between the two team names
+ * A doubles session as it is being set: the two team names, who plays in which, and who serves
+ * first for each team. The four then serve in turn: the first server, the other team's first,
+ * the first server's partner, the other team's second
  */
 export type DoublesDraft = {
   teams: { A: string; B: string };
   players: { name: string; team: 'A' | 'B' }[];
-  /** Index in `players` */
+  /** Index in `players`: serves the first game of the match */
   firstServer: number;
+  /** Index in `players`: serves first for the other team (the second game) */
+  otherServer: number;
 };
 
 export const DEFAULT_DOUBLES: DoublesDraft = {
@@ -24,7 +27,36 @@ export const DEFAULT_DOUBLES: DoublesDraft = {
     { name: '', team: 'B' },
   ],
   firstServer: 0,
+  otherServer: 2,
 };
+
+const other = (team: 'A' | 'B') => (team === 'A' ? 'B' : 'A');
+const members = (draft: DoublesDraft, team: 'A' | 'B') =>
+  draft.players.flatMap((player, index) => (player.team === team ? [index] : []));
+
+/** Two players in each team: a doubles match can start */
+export const teamsReady = (draft: DoublesDraft) =>
+  members(draft, 'A').length === 2 && members(draft, 'B').length === 2;
+
+/** Who serves first for the other team: the one picked if still in it, else its first player */
+function otherFirst(draft: DoublesDraft): number | undefined {
+  const team = other(draft.players[draft.firstServer]?.team ?? 'A');
+  const inIt = members(draft, team);
+  return inIt.includes(draft.otherServer) ? draft.otherServer : inIt[0];
+}
+
+/** Each team's players in serving order, the one who serves first for it first */
+export function servingOrder(draft: DoublesDraft): { A: string[]; B: string[] } {
+  const leads = [draft.firstServer, otherFirst(draft)];
+  const team = (side: 'A' | 'B') => {
+    const inIt = members(draft, side);
+    const lead = inIt.find((index) => leads.includes(index));
+    return [...inIt.filter((i) => i === lead), ...inIt.filter((i) => i !== lead)].map(
+      (index) => draft.players[index]?.name.trim() ?? '',
+    );
+  };
+  return { A: team('A'), B: team('B') };
+}
 
 /** Step 3 of a doubles session: the two team names, who plays in which, who serves first */
 export function DoublesTeams({
@@ -40,6 +72,9 @@ export function DoublesTeams({
       players: draft.players.map((player, i) => (i === index ? { ...player, ...patch } : player)),
     });
   const playerName = (index: number) => draft.players[index]?.name || `Joueur ${index + 1}`;
+  const firstTeam = draft.players[draft.firstServer]?.team ?? 'A';
+  const otherTeam = other(firstTeam);
+  const otherLead = otherFirst(draft);
 
   return (
     <View style={styles.fields}>
@@ -87,6 +122,7 @@ export function DoublesTeams({
             </View>
           ))}
         </View>
+        {!teamsReady(draft) && <Text style={styles.hint}>Deux joueurs dans chaque équipe.</Text>}
       </View>
 
       <View style={styles.field}>
@@ -99,6 +135,24 @@ export function DoublesTeams({
               selected={draft.firstServer === i}
               compact
               onPress={() => onChange({ ...draft, firstServer: i })}
+              style={styles.chip}
+            />
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.field}>
+        <Text style={styles.label}>
+          Premier serveur · {draft.teams[otherTeam] || `Équipe ${otherTeam}`}
+        </Text>
+        <View style={styles.servers}>
+          {members(draft, otherTeam).map((i) => (
+            <Chip
+              key={i}
+              label={playerName(i)}
+              selected={otherLead === i}
+              compact
+              onPress={() => onChange({ ...draft, otherServer: i })}
               style={styles.chip}
             />
           ))}
@@ -119,4 +173,5 @@ const styles = StyleSheet.create({
   teamChoice: { width: 118, flexDirection: 'row', gap: 6 },
   servers: { flexDirection: 'row', gap: space.s },
   chip: { height: 52 },
+  hint: { fontFamily: fonts.light, fontSize: 14, color: colors.warning },
 });

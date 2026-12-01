@@ -3,7 +3,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { ServeDot } from '@/shared/ui/ServeDot';
 import { colors, fonts, type } from '@/shared/ui/theme';
-import { type MatchState, pointText, type SetScore, sideName, type SideId } from '@/sports/tennis';
+import {
+  type MatchState,
+  pointText,
+  servingPlayer,
+  type SetScore,
+  sideName,
+  type SideId,
+} from '@/sports/tennis';
 
 /** The point buttons next to each name: + proposes the point, − takes back the last one */
 export type PointControls = {
@@ -17,14 +24,11 @@ export type PointControls = {
 export function ScoreDisplay({
   state,
   sets,
-  teams,
   controls,
 }: {
   state: MatchState;
   /** Finished sets, oldest first */
   sets: SetScore[];
-  /** UI only: the players of each team in doubles, shown under its name */
-  teams: Record<SideId, string[]> | undefined;
   controls: PointControls;
 }) {
   const [a, b] = state.config.sides;
@@ -32,7 +36,10 @@ export function ScoreDisplay({
 
   const side = (id: SideId) => {
     const serving = state.server === id && state.matchWonBy === undefined;
-    const players = teams?.[id];
+    // Doubles: the team's two players under its name, the dot on the one who serves
+    const team = state.config.sides.find((s) => s.id === id);
+    const players = team?.name !== undefined ? team.players : undefined;
+    const server = servingPlayer(state);
     return (
       <View style={styles.side}>
         <View style={styles.nameRow}>
@@ -55,12 +62,19 @@ export function ScoreDisplay({
             onPress={() => controls.onAdd(id)}
           />
         </View>
-        {players && players.length > 0 && (
+        {players && (
           <View style={styles.players}>
-            {serving && <ServeDot size={6} />}
-            <Text style={styles.playersText} numberOfLines={1}>
-              {players.join(' · ')}
-            </Text>
+            {players.map((player, i) => (
+              <View key={player.id} style={styles.player}>
+                {serving && i === server && <ServeDot size={6} />}
+                <Text
+                  style={[styles.playersText, serving && i === server && styles.playerServing]}
+                  numberOfLines={1}
+                >
+                  {player.name}
+                </Text>
+              </View>
+            ))}
           </View>
         )}
         <Text style={styles.point} numberOfLines={1} adjustsFontSizeToFit>
@@ -139,8 +153,10 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: colors.text,
   },
-  players: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  players: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
+  player: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   playersText: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim },
+  playerServing: { color: colors.text },
   // iOS takes the negative letter spacing off after the last digit too: the box comes out
   // narrower than the digit and crops its right edge. The padding gives that width back
   point: {

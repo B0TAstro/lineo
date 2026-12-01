@@ -142,7 +142,6 @@ export function MatchScreen({ session }: { session: MatchSession }) {
       <MatchEndScreen
         state={state}
         sets={sets}
-        teams={session.form.teams}
         vars={vars}
         handPoints={handPoints(setup, log)}
         videosGone={videosGone}
@@ -230,12 +229,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
             />
           </View>
           <View style={styles.board}>
-            <ScoreDisplay
-              state={state}
-              sets={sets}
-              teams={session.form.teams}
-              controls={controls}
-            />
+            <ScoreDisplay state={state} sets={sets} controls={controls} />
           </View>
           <MatchControls
             view={view}

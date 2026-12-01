@@ -20,7 +20,6 @@ import type { HandPoint } from '../logic/handPoints';
 export function MatchEndScreen({
   state,
   sets,
-  teams,
   vars,
   handPoints,
   videosGone,
@@ -29,8 +28,6 @@ export function MatchEndScreen({
 }: {
   state: MatchState;
   sets: SetScore[];
-  /** UI only: the players of each team in doubles */
-  teams: Record<SideId, string[]> | undefined;
   vars: VarSummary;
   handPoints: HandPoint[];
   /** Every video of the match has been deleted from this phone */
@@ -40,7 +37,14 @@ export function MatchEndScreen({
 }) {
   const winner = state.matchWonBy as SideId;
   const [a, b] = state.config.sides;
-  const winnerPlayers = teams?.[winner]?.filter(Boolean) ?? [];
+  // Doubles: the players of each team, under its name
+  const playersOf = (id: SideId) => {
+    const side = state.config.sides.find((s) => s.id === id);
+    return side?.name !== undefined ? side.players.map((player) => player.name) : [];
+  };
+  const winnerPlayers = playersOf(winner);
+  // Five sets do not fit at the size of three: narrower columns
+  const narrow = sets.length > 3;
   const subtitle = [
     winnerPlayers.length > 0 ? winnerPlayers.join(' et ') : undefined,
     `en ${sets.length} set${sets.length > 1 ? 's' : ''}`,
@@ -55,7 +59,7 @@ export function MatchEndScreen({
 
   const row = (id: SideId) => {
     const won = id === winner;
-    const players = teams?.[id]?.filter(Boolean) ?? [];
+    const players = playersOf(id);
     return (
       <View style={styles.row}>
         <View style={styles.who}>
@@ -71,7 +75,10 @@ export function MatchEndScreen({
           const other = id === a.id ? b.id : a.id;
           const tookIt = (set[id] ?? 0) > (set[other] ?? 0);
           return (
-            <Text key={i} style={[styles.games, !tookIt && styles.gamesLost]}>
+            <Text
+              key={i}
+              style={[styles.games, narrow && styles.gamesNarrow, !tookIt && styles.gamesLost]}
+            >
               {set[id] ?? 0}
             </Text>
           );
@@ -97,7 +104,7 @@ export function MatchEndScreen({
             <View style={styles.row}>
               <View style={styles.who} />
               {sets.map((_, i) => (
-                <Text key={i} style={styles.setLabel}>
+                <Text key={i} style={[styles.setLabel, narrow && styles.setLabelNarrow]}>
                   {setLabel(i)}
                 </Text>
               ))}
@@ -234,7 +241,9 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   gamesLost: { color: 'rgba(255,255,255,0.3)' },
+  gamesNarrow: { width: 48, fontSize: 38 },
   rule: { height: 1, backgroundColor: colors.divider },
+  setLabelNarrow: { width: 48 },
   setLabel: {
     width: 66,
     textAlign: 'center',

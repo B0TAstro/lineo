@@ -13,11 +13,17 @@ import { DEFAULT_FORM, type SetupForm } from '@/sports/tennis';
 
 import { newSession } from '../newSession';
 import { encodeForm } from '../setup';
-import { DEFAULT_DOUBLES, type DoublesDraft, DoublesTeams } from './DoublesTeams';
+import {
+  DEFAULT_DOUBLES,
+  type DoublesDraft,
+  DoublesTeams,
+  servingOrder,
+  teamsReady,
+} from './DoublesTeams';
 
 const STEPS = ['Type de match', 'Le terrain', 'Les joueurs'] as const;
 
-/** UI only: the format is shown as in the mockup, the score knows singles in 3 sets */
+/** Singles or doubles, best of 3 or of 5 */
 type Format = { doubles: boolean; bestOf: 3 | 5 };
 
 /** Three short steps, everything prefilled: the first point is filmed in under a minute */
@@ -28,6 +34,8 @@ export function CreateSessionScreen() {
   const [doubles, setDoubles] = useState<DoublesDraft>(DEFAULT_DOUBLES);
   const update = (patch: Partial<SetupForm>) => setForm((previous) => ({ ...previous, ...patch }));
   const last = step === STEPS.length - 1;
+  // Doubles: two players in each team before the match can start
+  const blocked = last && format.doubles && !teamsReady(doubles);
   // The key is worked out from the phrase: a fraction of a second, during which « Créer » waits
   const [creating, setCreating] = useState(false);
 
@@ -180,7 +188,7 @@ export function CreateSessionScreen() {
           )}
           <Button
             label={last ? (creating ? '…' : 'Créer') : 'Suivant'}
-            disabled={creating}
+            disabled={creating || blocked}
             onPress={last ? () => void create() : () => setStep(step + 1)}
             style={styles.nextButton}
           />
@@ -191,27 +199,19 @@ export function CreateSessionScreen() {
 }
 
 /**
- * UI only: 5 sets and doubles are not scored yet. In doubles, the match is played between the two
- * team names, and the first server's team serves first
+ * The form the match starts from. In doubles the match is played between the two team names, the
+ * first server's team serves first, and each team's players come in serving order
  */
 function toForm(form: SetupForm, format: Format, doubles: DoublesDraft): SetupForm {
-  if (!format.doubles) return form;
-  const server = doubles.players[doubles.firstServer];
+  const { teams: _singles, ...rest } = form;
+  if (!format.doubles) return { ...rest, bestOf: format.bestOf };
   return {
-    ...form,
-    nameA: doubles.teams.A || 'Équipe A',
-    nameB: doubles.teams.B || 'Équipe B',
-    firstServer: server?.team ?? 'A',
-    teams: {
-      A: doubles.players
-        .filter((p) => p.team === 'A')
-        .map((p) => p.name)
-        .filter(Boolean),
-      B: doubles.players
-        .filter((p) => p.team === 'B')
-        .map((p) => p.name)
-        .filter(Boolean),
-    },
+    ...rest,
+    bestOf: format.bestOf,
+    nameA: doubles.teams.A.trim() || 'Équipe A',
+    nameB: doubles.teams.B.trim() || 'Équipe B',
+    firstServer: doubles.players[doubles.firstServer]?.team ?? 'A',
+    teams: servingOrder(doubles),
   };
 }
 
