@@ -1,7 +1,7 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -11,6 +11,13 @@ import {
   usePointTracks,
 } from '@/features/ball-tracking';
 import { type Calibration, useCourtCalibration, useCourtFinder } from '@/features/court';
+import {
+  freeStorageMB,
+  healthWarning,
+  isHot,
+  missingStorageMB,
+  useDeviceHealth,
+} from '@/features/device';
 import { useClipRecorder, useClipsFromLog, useMatchCamera } from '@/features/recording';
 import { outcomeEvents, ReplayScreen, useVarReplay, varSummary } from '@/features/replay';
 import { type PointControls, ScoreDisplay } from '@/features/score';
@@ -38,6 +45,7 @@ import { MatchInfo } from './MatchInfo';
 import { StatusPill } from './StatusPill';
 import { handPoints } from '../logic/handPoints';
 import { MatchClock } from '../logic/MatchClock';
+import { useMatchFeedback } from '../useMatchFeedback';
 
 export function MatchScreen({ session }: { session: MatchSession }) {
   const { view, dispatch, log } = session;
@@ -69,6 +77,17 @@ export function MatchScreen({ session }: { session: MatchSession }) {
   const [showSettings, setShowSettings] = useState(false);
   // On this phone only: each phone films for itself, a pause is not an event of the match
   const [paused, setPaused] = useState(false);
+  // The phone itself: heat and battery, read every few seconds
+  const health = useDeviceHealth();
+  // Hot: 30 frames per second from the next point, never in the middle of one (the camera would
+  // start over). It does not go back up: a phone that has been hot heats again fast
+  const [hotAtPoint, setHotAtPoint] = useState<number>();
+  if (isHot(health) && hotAtPoint === undefined) setHotAtPoint(view.points.length);
+  const filmFps = hotAtPoint !== undefined && view.points.length > hotAtPoint ? 30 : settings.fps;
+  // Room on the phone for the points kept: checked when the match opens, again on « Réessayer »
+  const [missingMB, setMissingMB] = useState(() =>
+    missingStorageMB(freeStorageMB(), settings.savedPoints),
+  );
 
   // Recording pauses during the replay, to spare the phone (heat, battery), in the background,
   // where the OS stops the camera, and while the players pause the match (and the voice with it)
@@ -130,6 +149,12 @@ export function MatchScreen({ session }: { session: MatchSession }) {
     };
   }, [matchOver, clock, clips]);
   const link = linkStatus(session);
+  useMatchFeedback({
+    points: view.points.length,
+    varOpen: view.varOpen,
+    linkLost: link.state === 'lost',
+  });
+  const warning = healthWarning(health);
 
   const leave = () =>
     Alert.alert('Quitter le match ?', 'Les vidéos seront supprimées de ce téléphone.', [
@@ -150,13 +175,31 @@ export function MatchScreen({ session }: { session: MatchSession }) {
     );
   }
 
+  if (missingMB !== undefined) {
+    return (
+      <MessageScreen
+        message={`Il manque ${missingMB} Mo pour filmer ce match.`}
+        hint="Libérez de la place sur le téléphone (photos, vidéos, apps), puis réessayez."
+      >
+        <Button
+          label="Réessayer"
+          onPress={() => setMissingMB(missingStorageMB(freeStorageMB(), settings.savedPoints))}
+        />
+        <Button label="Quitter" variant="secondary" onPress={() => router.replace('/')} />
+      </MessageScreen>
+    );
+  }
   if (!camera.permission.granted) {
     return (
       <MessageScreen
         message="Lineo a besoin de la caméra pour filmer les points."
         {...(!camera.permission.canAsk && { hint: 'Autorisez-la dans Réglages › Lineo.' })}
       >
-        {camera.permission.canAsk && <Button label="Autoriser" onPress={camera.permission.ask} />}
+        {camera.permission.canAsk ? (
+          <Button label="Autoriser" onPress={camera.permission.ask} />
+        ) : (
+          <Button label="Ouvrir les Réglages" onPress={() => void Linking.openSettings()} />
+        )}
       </MessageScreen>
     );
   }
@@ -219,6 +262,11 @@ export function MatchScreen({ session }: { session: MatchSession }) {
                 {heard}
               </Text>
             )}
+            {warning !== undefined && (
+              <Text style={styles.warning} numberOfLines={1}>
+                {warning}
+              </Text>
+            )}
             <StatusPill recording={stats.recording} link={link} />
             {/* The match keeps the settings it started with: changes are for the next one */}
             <IconButton
@@ -254,7 +302,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
         voiceOn={voiceOn}
         onToggleVoice={() => setVoiceOn(!voiceOn)}
         stats={stats}
-        targetFps={settings.fps}
+        targetFps={filmFps}
         savedPoints={settings.savedPoints}
         court={{
           calibration: court.calibration,
@@ -343,4 +391,5 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: space.s },
   board: { flex: 1, justifyContent: 'center' },
   heard: { flex: 1, fontFamily: fonts.light, fontSize: 15, color: colors.textSoft },
+  warning: { fontFamily: fonts.medium, fontSize: 14, color: colors.warning },
 });
