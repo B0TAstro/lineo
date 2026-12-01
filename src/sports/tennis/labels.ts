@@ -8,9 +8,10 @@ export function pointText(state: MatchState, side: SideId): string {
   return POINT[String(state.points[side] as Point)] ?? '';
 }
 
+/** The team's name in doubles, the player's in singles */
 export function sideName(state: MatchState, side: SideId): string {
-  const players = state.config.sides.find((s) => s.id === side)?.players ?? [];
-  return players.map((player) => player.name).join(' / ') || side;
+  const found = state.config.sides.find((s) => s.id === side);
+  return found?.name ?? (found?.players.map((player) => player.name).join(' / ') || side);
 }
 
 /** Follows the service: roles swap every game, so a fixed label would turn wrong */

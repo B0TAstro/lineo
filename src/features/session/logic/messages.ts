@@ -21,5 +21,6 @@ export type HostMessage<Setup> =
  * 3: and signed with the side that sealed it (host or guest).
  * 4: heartbeat (ping, pong) and the host's Wi-Fi addresses in the QR code.
  * 5: + and − count at once (point-tapped), with the phone they were tapped on.
+ * 6: doubles and best of 5 are scored: a guest on 5 would count another match from the same log.
  */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
