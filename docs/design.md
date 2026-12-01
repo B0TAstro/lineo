@@ -44,9 +44,9 @@ La roue en haut à droite ouvre les Paramètres. Le logo complet et « la ligne 
 ### 5.2 Créer une session (3 étapes, tout pré-rempli)
 1. **Type de match** : format simple / double, nombre de sets, dernier set (super tie-break ou set normal), à 40-40 (avantage ou point décisif).
 2. **Le terrain** : lieu et surface, qui règlent la détection de la balle.
-3. **Les joueurs** (simple) ou **les équipes** (double : noms d'équipe, 4 joueurs répartis A / B, premier serveur).
+3. **Les joueurs** (simple) ou **les équipes** (double : noms d'équipe, 4 joueurs répartis A / B, premier serveur du match, puis celui de l'autre équipe ; deux joueurs par équipe, sinon « Créer » attend).
 
-Points d'étape au-dessus de **Suivant** / **Retour** / **Créer**. *UI only* : le double, les 5 sets (le score reste en simple, 2 sets gagnants ; en double, le match se joue entre les deux noms d'équipe).
+Points d'étape au-dessus de **Suivant** / **Retour** / **Créer**. Le double et les 5 sets sont comptés (v1.0) : en double, le match se joue entre les deux noms d'équipe, les quatre joueurs servent à tour de rôle et la pastille de service est sur celui qui sert.
 
 ### 5.3 Rejoindre
 La caméra dans une carte, avec les 4 coins citron du viseur. Le scan rejoint seul. Ou la phrase de session (`XE56-JFHF-K3QB`), tapée dans le champ : « Rejoindre » s'active dès qu'elle est complète.
