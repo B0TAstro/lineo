@@ -62,7 +62,7 @@ Schémas (Mermaid, affichés par GitHub) : `docs/architecture.md`, `docs/parcour
 
 ```
 models/         modèle Vosk (téléchargé par `npm run setup:model`, jamais commité)
-modules/        modules natifs locaux (sound-levels : niveau sonore d'un clip, pour les pics du replay ; clip-frames : images d'un clip, pour le suivi de balle ; lan-link : lignes de texte en TCP sur le Wi-Fi local, et la découverte Bonjour de l'hôte, pour la session)
+modules/        modules natifs locaux (thermal-state : l'état thermique du téléphone, pour passer à 30 i/s quand il chauffe ; sound-levels : niveau sonore d'un clip, pour les pics du replay ; clip-frames : images d'un clip, pour le suivi de balle ; lan-link : lignes de texte en TCP sur le Wi-Fi local, et la découverte Bonjour de l'hôte, pour la session)
 assets/         images/ (icône d'app et splash aux noms par défaut d'Expo, images de l'interface comme le coin du viseur), logo/ (`lineo-full` : le nom avec la balle, `lineo-symbol` : la balle seule ; SVG + PNG, exports Figma) et icons/ (icônes du design system en SVG, leur blanc est `currentColor`)
 src/
 ├── app/        routes expo-router, minces : elles lisent leurs paramètres et affichent un écran
@@ -76,6 +76,7 @@ src/
 │   ├── voice/        annonce du serveur → score (Vosk)
 │   ├── score/        affichage du score
 │   ├── settings/     paramètres (cadence, points gardés, voix, lecture assistée), seul fichier gardé entre deux lancements
+│   ├── device/       le téléphone lui-même : chauffe et batterie (`DeviceHealth`), place libre, vibrations du match
 │   └── match/        l'écran de match, qui assemble les autres
 ├── sports/
 │   └── tennis/       ce qui change d'un sport à l'autre : machine à états du score, libellés, annonces, format du match, terrain (lieu, surface, format)
@@ -326,6 +327,15 @@ Les constats mesurés dans `temoin-poc-cv-tracking/CLAUDE.md` (symétrie du cour
 ## Paramètres
 
 Écran `settings`, ouvert depuis l'accueil ou par la roue de l'écran de match (en calque, « S'applique au prochain match »). Images par seconde (60 ou 30), points gardés en mémoire (1 à 3 en plus du point en cours), score à la voix, lecture assistée du replay, ouverture du replay (au début du point, par défaut, ou sur sa dernière seconde), ce que montre le suivi de balle (la balle et les lignes du court calibré, par défaut, ou la balle seule). Les choix s'ouvrent sur place (`ui/SelectRow`), dans le design de l'app. « Vidéos supprimées en fin de match » : seul « Toujours » est actif, « Non » et « Sauf les points revus » sont *UI only* (marqués « Bientôt »). Enregistrés dans `settings.json` (dossier Documents de l'app) : **le seul fichier que l'app garde entre deux lancements**, sans vidéo ni prénom. Lus au début du match et figés pendant tout le match : changer la cadence ou le buffer en cours de match redémarrerait la caméra et effacerait les clips. Un changement fait pendant le match vaut pour le suivant. La voix se coupe toujours pendant le match avec le micro du rail.
+
+## Tenir une heure (v1.0)
+
+- **Chauffe** : `modules/thermal-state` lit l'état thermique du système (`ProcessInfo.thermalState` sur iOS, `PowerManager.currentThermalStatus` sur Android 10+, sinon « normal »), toutes les 15 s avec la batterie (`expo-battery`), dans `features/device` (`DeviceHealth`). À « serious » ou « critical », « Le téléphone chauffe : qualité réduite » s'affiche au-dessus du score et la caméra passe à 30 i/s **au point suivant**, jamais au milieu d'un point ; elle ne remonte pas à 60. À vérifier : que changer la cadence entre deux points ne coupe pas l'enregistrement.
+- **Batterie** sous 15 % et pas en charge : « Batterie faible (12 %) : branchez le téléphone ».
+- **Stockage** : à l'ouverture du match, il faut (points gardés + 1) × 75 Mo + 200 Mo de libre (`logic/storage.ts` ; 75 Mo = une minute à 60 i/s, une estimation : la vraie taille d'un point est dans Infos), sinon « Il manque N Mo pour filmer ce match », Réessayer ou Quitter.
+- **Permission caméra refusée** : bouton « Ouvrir les Réglages ».
+- **Premier lancement** (`home/ui/WelcomeScreen`) : l'accord des joueurs (RGPD : filmé et lu sur le téléphone, vidéos supprimées en fin de match, prénoms seulement), puis la caméra et le micro, l'un après l'autre. L'accord est gardé dans `settings.json` (`accepted`). Bluetooth et réseau local sont demandés par le système à la première session.
+- **Vibrations** (`expo-haptics`, `match/useMatchFeedback.ts`), jamais de bip (le micro est à la voix, un bip pourrait compter comme une annonce) : légère à chaque point compté, double à l'ouverture du VAR, longue quand le lien est perdu. Seulement sur un changement : un invité qui rattrape le match en arrivant ne vibre pas pour chaque point.
 
 ## Contraintes
 

@@ -89,12 +89,11 @@ Qui gagne, en combien de sets et de temps, le score de chaque set, les points re
 | État | Affichage |
 |---|---|
 | Bluetooth instable | Bascule automatique sur Wi-Fi, pastille « Wi-Fi ». Tout coupé : « Lien perdu, l'enregistrement continue », reconnexion automatique |
-| Désaccord de score entre téléphones | Bandeau « Scores différents » avec le journal et un bouton pour se resynchroniser sur l'hôte |
 | Voix non reconnue | Rien ne change, icône micro grisée brièvement, le tap reste disponible |
-| Chauffe | « Le téléphone chauffe : qualité réduite », passage à 30 fps |
-| Batterie faible (< 15 %) | Bandeau orange, suggestion de brancher |
-| Stockage insuffisant | Blocage au lancement avec l'espace nécessaire |
-| Permission refusée | Écran d'explication et bouton vers les réglages |
+| Chauffe | « Le téléphone chauffe : qualité réduite » au-dessus du score, passage à 30 i/s au point suivant (v1.0) |
+| Batterie faible (< 15 %) | « Batterie faible (12 %) : branchez le téléphone », en orange (v1.0) |
+| Stockage insuffisant | Le match ne s'ouvre pas : « Il manque 180 Mo pour filmer ce match », Réessayer ou Quitter (v1.0) |
+| Permission refusée | Écran d'explication et bouton « Ouvrir les Réglages » (caméra, v1.0) |
 
 ## 7. Design system
 
@@ -144,11 +143,11 @@ Partagés (`shared/ui`) : `Button` (primary, secondary, var, ghost), `Chip`, `Te
 
 | Moment | Retour |
 |---|---|
-| Point validé | Bip court + vibration légère sur les deux téléphones |
+| Point compté | Vibration légère sur tous les téléphones, sans bip (le micro est à la voix) |
 | Point proposé par l'autre | Bandeau + double vibration |
-| VAR | Son distinct, ouverture simultanée du replay |
+| VAR | Double vibration, ouverture simultanée du replay |
 | Annonce vocale reconnue | Bip + score animé (fondu 200 ms) |
-| Erreur | Vibration longue, texte explicatif, jamais de son agressif |
+| Erreur (lien perdu) | Vibration longue, texte explicatif, jamais de son |
 
 - Animations courtes (≤ 250 ms), désactivées si l'utilisateur a réduit les animations dans les réglages.
 - Aucune action destructrice sans confirmation (annuler un point, terminer le match).
