@@ -37,6 +37,10 @@ const BALL_PX = 1.5;
 const COURT_PX = 3;
 /** The likelihood shown stops this far from 0 and from 1 */
 const LEAST = 0.01;
+/** A bounce read further out than this is not on this court: a run-back is a few metres deep */
+const FAR_OUT_CM = 1000;
+/** A margin wider than this says nothing: no reading rather than « somewhere within a metre » */
+const VAGUE_CM = 100;
 
 /** The share of a normal distribution below `z` standard deviations (Abramowitz and Stegun 7.1.26) */
 function below(z: number): number {
@@ -87,6 +91,9 @@ export function assistedReading(
   const cmPerPixel = Math.hypot(across(right), across(down));
   const pixels = Math.hypot(BALL_PX, COURT_PX, (bounce.miss * frame.width) / 2);
   const margin = pixels * cmPerPixel;
+  // Not a reading any more: the place is off the court by far, or known to a metre. A court
+  // wrongly placed gives both (measured: « 71 m out, within 5 m »), and saying so beats a figure
+  if (outBy > FAR_OUT_CM || margin > VAGUE_CM) return undefined;
   const share = margin > 0 ? below(outBy / margin) : outBy > 0 ? 1 : 0;
   // Never 0 nor 100 %: the model of the error is itself a guess, and the app does not rule
   return { outBy, line, margin, outShare: Math.min(Math.max(share, LEAST), 1 - LEAST) };

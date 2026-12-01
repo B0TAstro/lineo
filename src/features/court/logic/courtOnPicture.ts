@@ -145,6 +145,29 @@ export function quadLooksLikeACourt(quad: readonly number[], width: number, heig
 }
 
 /**
+ * A court seen so flat that it is a strip: its area against the square of its longest side. No
+ * camera films a court that way: it is the model stretched along one long line (a net band, a
+ * wall's edge), which puts its other lines on the same paint. Measured: the real courts found are
+ * at 0.05 (a phone low behind the baseline) to 0.56 (seen from above), the one false court at
+ * 0.004. `corners`: the doubles court's four, x0, y0, x1, y1…
+ */
+const SLIVER = 0.02;
+function isSliver(corners: readonly number[]): boolean {
+  let longest = 0;
+  for (let i = 0; i < corners.length; i += 2) {
+    const j = (i + 2) % corners.length;
+    longest = Math.max(
+      longest,
+      Math.hypot(
+        (corners[j] ?? 0) - (corners[i] ?? 0),
+        (corners[j + 1] ?? 0) - (corners[i + 1] ?? 0),
+      ),
+    );
+  }
+  return Math.abs(twiceArea(corners)) / 2 < SLIVER * longest * longest;
+}
+
+/**
  * A court seen from above (not mirrored), with the net and at least one half in front of the
  * camera, and big enough in the picture to be measured
  */
@@ -175,5 +198,6 @@ export function isPlausible(h: Homography, width: number, height: number): boole
   else if (court.front[0] && court.front[1]) seen = [...p.slice(0, 4), n1x, n1y, n0x, n0y];
   else return false;
   if (twiceArea(seen) > -0.02 * width * height) return false;
+  if (court.front.every(Boolean) && isSliver(p)) return false;
   return Math.hypot(n1x - n0x, n1y - n0y) > 0.04 * width;
 }

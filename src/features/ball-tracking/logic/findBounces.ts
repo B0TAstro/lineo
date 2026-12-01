@@ -35,13 +35,13 @@ const FASTER = 1.3;
 /** Sideways speed, in frame widths per second, above which a change of side is a change of course */
 const SIDEWAYS = 0.05;
 /** Frames where the ball was seen, at least, to tell whether a flight comes closer or goes away */
-const SIZE_FRAMES = 5;
+const SIZE_FRAMES = 6;
 /**
- * How fast the ball's size must change to say it comes closer or goes away: its logarithm per
- * second. A ball at 20 m/s from 20 m doubles in size in half a second (1.4); a ball crossing
- * the picture at the same distance stays the same size (0)
+ * How much the ball's size must change over a flight to say it comes closer or goes away: the
+ * size at its end over the size at its start. Far from the camera the ball is 3 to 4 px, read to
+ * the half pixel: less than this is the noise of the reading, not a change of distance
  */
-const SIZE_TREND = 0.3;
+const SIZE_CHANGE = 1.3;
 
 /** Along the court's length: towards the camera (1), away from it (-1), or not known (0) */
 type Way = 1 | -1 | 0;
@@ -50,24 +50,23 @@ type Flight = { points: BallPoint[]; first: BallPoint; last: BallPoint };
 /**
  * Which way a flight goes along the court's length, seen from behind a baseline: a ball coming
  * closer grows in the picture, one going away shrinks. One frame says nothing (a blob of a few
- * pixels); the whole flight does: the slope of the size's logarithm over time, least squares on
- * the frames where the ball was seen
+ * pixels); the whole flight does: its size over its last third against its size over its first
+ * third, each taken as the largest reading of that third.
+ *
+ * The largest, not a slope nor a median: a reading is wrong one way only. A ball half hidden, or
+ * passing in front of the white net band, reads 1 px instead of 4, sometimes for several frames
+ * in a row; it never reads larger than it is. Measured on a true bounce: after it the ball read
+ * 4, 4, 3.5, 3, 3.5, 3, 3, 3.5, 3, 3, 3, 1, 1, 1, 1, 1, 3.5 px; a slope and a median both said
+ * « going away », which made the bounce a hit. The largest readings say 4 then 3.5: no change.
  */
 function wayOf(points: readonly BallPoint[]): Way {
   const seen = points.filter((point) => point.state === 'detected' && point.r > 0);
   if (seen.length < SIZE_FRAMES) return 0;
-  const n = seen.length;
-  const mt = seen.reduce((sum, p) => sum + p.t, 0) / n;
-  const mr = seen.reduce((sum, p) => sum + Math.log(p.r), 0) / n;
-  let up = 0;
-  let down = 0;
-  for (const p of seen) {
-    up += (p.t - mt) * (Math.log(p.r) - mr);
-    down += (p.t - mt) ** 2;
-  }
-  if (down === 0) return 0;
-  const slope = up / down;
-  return slope > SIZE_TREND ? 1 : slope < -SIZE_TREND ? -1 : 0;
+  const third = Math.max(2, Math.floor(seen.length / 3));
+  const start = Math.max(...seen.slice(0, third).map((point) => point.r));
+  const end = Math.max(...seen.slice(-third).map((point) => point.r));
+  const change = end / start;
+  return change >= SIZE_CHANGE ? 1 : change <= 1 / SIZE_CHANGE ? -1 : 0;
 }
 
 /**
