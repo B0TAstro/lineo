@@ -2,11 +2,14 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useSettings } from '@/features/settings';
 import { Button } from '@/shared/ui/Button';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { IconButton } from '@/shared/ui/IconButton';
 import { Logo } from '@/shared/ui/Logo';
 import { colors, fonts, radiusCard, space, type } from '@/shared/ui/theme';
+
+import { WelcomeScreen } from './WelcomeScreen';
 
 /** How the app is used, in three steps: the last one, VAR, is the accent */
 const TIPS: { icon: IconName; title: string; text: string; accent?: boolean }[] = [
@@ -24,8 +27,10 @@ const TIPS: { icon: IconName; title: string; text: string; accent?: boolean }[] 
   },
 ];
 
-/** The first screen: create a session, or join one with its QR code */
+/** The first screen: create a session, or join one with its QR code. First launch: the agreement */
 export function HomeScreen() {
+  const { accepted } = useSettings();
+  if (!accepted) return <WelcomeScreen />;
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>

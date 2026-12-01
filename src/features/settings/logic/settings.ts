@@ -12,6 +12,11 @@ export type Settings = {
   replayStart: 'start' | 'end';
   /** What the ball tracking shows: the ball and the calibrated court's lines, or the ball alone */
   tracking: 'ball-court' | 'ball';
+  /**
+   * The players agreed, at the first launch: names or initials only, nothing leaves the phone,
+   * every video goes at the end of the match (GDPR). Asked once, on this phone
+   */
+  accepted: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -21,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   assistedReading: true,
   replayStart: 'start',
   tracking: 'ball-court',
+  accepted: false,
 };
 
 export const FPS_CHOICES = [60, 30] as const;
@@ -49,5 +55,6 @@ export function parseSettings(text: string | undefined): Settings {
         : DEFAULT_SETTINGS.assistedReading,
     replayStart: oneOf(REPLAY_START_CHOICES, saved.replayStart, DEFAULT_SETTINGS.replayStart),
     tracking: oneOf(TRACKING_CHOICES, saved.tracking, DEFAULT_SETTINGS.tracking),
+    accepted: saved.accepted === true,
   };
 }
