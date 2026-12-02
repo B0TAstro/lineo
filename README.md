@@ -22,9 +22,10 @@
 </p>
 
 <p align="center">
-  <a href="../../releases">Releases</a> · <a href="#features">Features</a> · <a href="#how-it-works">How it works</a> · <a href="docs/architecture.md">Architecture</a> · <a href="#roadmap">Roadmap</a>
+  <a href="../../releases">Releases</a> · <a href="docs/">Docs</a> · <a href="docs/architecture.md">Architecture</a>
 </p>
 
+<!-- Screenshots: drop them in docs/images/screens/ with these names, then remove this comment
 <p align="center">
   <img src="docs/images/screens/home.png" alt="Home" width="19%">
   <img src="docs/images/screens/create.png" alt="Create a session" width="19%">
@@ -36,6 +37,7 @@
   <img src="docs/images/screens/score.png" alt="Score during the match" width="49%">
   <img src="docs/images/screens/replay.png" alt="VAR replay with assisted reading" width="49%">
 </p>
+-->
 
 ---
 
@@ -68,37 +70,18 @@ Professional line-calling systems cost around $100,000 per court. Amateur apps t
 5. **Decide together.** Point for one side, point for the other, or replay the point. If you still disagree, close the replay: the score stays as it was.
 6. **End of match.** Every video is deleted, and the end screen shows it.
 
-## Principles
+## Getting started
 
-| | |
-|---|---|
-| **Show, don't rule** | Any help (bounce, in or out) comes with its uncertainty, never as a verdict |
-| **Stay out of the way** | No interaction during a rally |
-| **Everything stays local** | No server, no account. Videos never leave the session's phones |
-| **No vision model** | Ball and court detection use classic computer vision: OpenCV and geometry. The only embedded model is offline French speech recognition |
+Requires Node.js, plus Xcode (iOS) or Android Studio (Android). Expo Go is not supported: the camera, speech and Bluetooth modules need a development build.
 
-## Under the hood
+```bash
+npm install
+npm run setup:model          # downloads the Vosk French model
+npx expo prebuild --clean
+npx expo run:ios --device    # or: npx expo run:android --device
+```
 
-<p align="center">
-  <img src="docs/images/architecture.png" alt="Architecture" width="90%">
-</p>
-
-- **Expo** (development build), **React Native 0.88** and strict **TypeScript**, one codebase for iPhone and Android, and mixed sessions.
-- **A star around the host.** The host orders every event in a log, and the score is always derived from that log, never stored. A guest who joins late receives the whole log.
-- **Bluetooth first, local Wi-Fi as automatic fallback**, every message sealed with XChaCha20-Poly1305 and a key derived from the session phrase.
-- **Vosk** for offline speech-to-text, with a grammar built from the current score.
-- **OpenCV** for pixels, pure TypeScript for the geometry: ball arcs, court model fitting, homography, bounce reading.
-- **Four native modules written for Lineo**: video frames, audio levels, a local Wi-Fi link, and the phone's thermal state.
-
-| Read more | |
-|---|---|
-| [Architecture](docs/architecture.md) | Layers, features, native modules, technical choices |
-| [Session](docs/session.md) · [Sync](docs/synchro.md) | Host and guests, event log, Bluetooth and Wi-Fi, encryption |
-| [Recording](docs/recording.md) | One file per point, memory counted in points |
-| [Ball tracking](docs/tracking.md) · [Court](docs/court.md) · [Bounce](docs/bounce.md) | The computer vision pipeline |
-| [User flow](docs/parcours.md) · [Design](docs/design.md) | Screens and design system |
-
-The docs are written in French, like the app.
+Android builds are attached to every [release](../../releases).
 
 ## Roadmap
 
@@ -118,19 +101,6 @@ Each version adds one building block without breaking the previous ones, and shi
 | **v1.0** · Full match | Doubles, best of 5, heat and battery handled, animations, terms and privacy | ✅ |
 | **v1.0.1** · Players' build | The developer tools leave the release build | Planned |
 | **Later** | Another phone's angle on one screen, host handover | Ideas |
-
-## Getting started
-
-Requires Node.js, plus Xcode (iOS) or Android Studio (Android). Expo Go is not supported: the camera, speech and Bluetooth modules need a development build.
-
-```bash
-npm install
-npm run setup:model          # downloads the Vosk French model
-npx expo prebuild --clean
-npx expo run:ios --device    # or: npx expo run:android --device
-```
-
-Android builds are attached to every [release](../../releases).
 
 ## Privacy
 
