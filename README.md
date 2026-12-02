@@ -47,7 +47,8 @@ Each version adds a building block without breaking the previous one. Each versi
 | **v0.7** · Calibrated court | Tap the 4 corners, court lines projected on the replay; join a session with a phrase | The geometry holds on a real court | Done |
 | **v0.8** · Detected court | The app finds the court by itself from its painted lines, a few seconds into the match, then at every point; the 4 points can be adjusted by hand. Ball tracking and court settings filed by terrain (indoor or outdoor, surface, singles or doubles) | Manual calibration is no longer needed | Done |
 | **v0.9** · Bounce and confidence | Probable bounces read from the ball's path, measured on the calibrated court against the singles or doubles lines: distance to the line, margin of error, and how likely the ball was out ("70% out"), never imposed | Detection actually helps read the picture and builds trust | Done |
-| **v1.0** · Full match | One-hour field test, heat and battery under control; doubles scoring, best of 5 sets, terms and privacy policy | The app holds a real match | In progress |
+| **v1.0** · Full match | One-hour field test, heat and battery under control; doubles scoring, best of 5 sets, terms and privacy policy | The app holds a real match | Done |
+| **v1.0.1** · Players' build | The developer tools leave the release build (they stay in v1.0 for the presentation) | Players never see them | Planned |
 | **Later** | View another phone's angle on one screen, host handover | | Ideas |
 
 ## Tech stack

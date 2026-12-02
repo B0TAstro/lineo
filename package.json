@@ -1,6 +1,6 @@
 {
   "name": "lineo",
-  "version": "0.9.1",
+  "version": "1.0.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
