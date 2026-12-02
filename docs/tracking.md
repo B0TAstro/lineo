@@ -1,6 +1,6 @@
 # Suivi de balle
 
-Comment l'app trouve la balle dans le replay d'un point, en **v0.5**, sans modèle de vision : OpenCV pour les pixels, de la géométrie en TypeScript pour le reste. Le suivi ne tourne que sur le point affiché, quand l'interrupteur « Tracking » du replay est allumé ; jamais pendant qu'on filme. Il montre une trajectoire, jamais un dedans / dehors. Les réglages et leurs mesures sont dans [`CLAUDE.md`](../CLAUDE.md#balle-suivie-v05).
+Comment l'app trouve la balle dans le replay d'un point (v0.5, point entier gardé depuis la v0.9), sans modèle de vision : OpenCV pour les pixels, de la géométrie en TypeScript pour le reste. Le suivi ne tourne que sur le point affiché, quand l'interrupteur « Tracking » du replay est allumé ; jamais pendant qu'on filme. Il montre une trajectoire, jamais un dedans / dehors. Les réglages et leurs mesures sont dans [`CLAUDE.md`](../CLAUDE.md#balle-suivie-v05).
 
 Image pour les slides : [`images/tracking.png`](images/tracking.png) (`npm run docs:images -- tracking` la regénère depuis ce fichier).
 

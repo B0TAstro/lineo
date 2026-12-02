@@ -25,21 +25,23 @@ Lineo doit **soulager la charge mentale** du joueur, pas en ajouter. Il se fait 
 Schéma complet : [`parcours.md`](parcours.md).
 
 ```
-1 Accueil ─► 2a Créer ──────┐
-          └► 2b Rejoindre ──┴─► 3 Connexion et placement ─► 4 SCORE ─► 7 Fin
-                                                             │  ▲
-                                         VAR ─► 5 Replay ────┤  │
-                              Contester score ─► 6 Corriger ─┴──┘
+0 Premier lancement (une fois) ─► 1 Accueil ─► 2a Créer ──────┐
+                                            └► 2b Rejoindre ──┴─► 4 SCORE ─► 7 Fin
+                                                                   │  ▲
+                                               VAR ─► 5 Replay ────┘  │
+                                                 − ─► dernier point retiré
 ```
+
+Pas construits : l'écran 3 (connexion et placement, on arrive directement sur le match) et l'écran 6 (corriger plus loin en arrière que le dernier point).
 
 Objectif : moins d'une minute entre l'ouverture de l'app et le premier point filmé, grâce aux valeurs pré-remplies.
 
 ## 5. Écrans
 
-Maquette et design system : Figma `lf5sfGc7zUZLD9BE8juhNG`, pages « Maquette » et « Design System ». Ce qui n'a pas encore de logique est en place dans l'interface et marqué `UI only` dans le code.
+Maquette et design system : Figma `lf5sfGc7zUZLD9BE8juhNG`, pages « Maquette » et « Design System ». Depuis la v1.0, plus rien n'est marqué `UI only` : tout ce qui est à l'écran est branché.
 
 ### 5.1 Accueil
-La roue en haut à droite ouvre les Paramètres. Le logo complet et « la ligne a toujours raison. », une carte de trois conseils (posez le téléphone, jouez normalement, un doute : VAR), puis **Créer une session** (citron) et **Rejoindre une session** (contour blanc). *À venir* : liens légaux.
+La roue en haut à droite ouvre les Paramètres. Le logo complet et « la ligne a toujours raison. », une carte de trois conseils (posez le téléphone, jouez normalement, un doute : VAR), puis **Créer une session** (citron) et **Rejoindre une session** (contour blanc). Au tout premier lancement, l'écran « Avant de commencer » passe avant : l'accord des joueurs (filmé et lu sur le téléphone, vidéos supprimées, prénoms seulement), puis la caméra et le micro.
 
 ### 5.2 Créer une session (3 étapes, tout pré-rempli)
 1. **Type de match** : format simple / double, nombre de sets, dernier set (super tie-break ou set normal), à 40-40 (avantage ou point décisif).
@@ -58,7 +60,7 @@ Consigne, la phrase de session en grand, le nombre de téléphones dans la sessi
 Paysage, fond noir, le score en grand : rien d'autre ne doit attirer l'œil.
 - À gauche, un rail d'icônes : Infos, QR (hôte), changer de caméra, micro.
 - En haut à droite : la pastille d'état (REC, icône du lien en usage, Bluetooth ou Wi-Fi, téléphones liés, état du lien), repliable.
-- Au centre : chaque camp avec **−** (retirer le dernier point, seulement le camp qui l'a gagné) et **+** (proposer le point), la pastille du serveur, les points en Outfit 200 ; entre les deux, les jeux de chaque set et « SET 3 » / « TIE-BREAK ». En double, les prénoms sous le nom d'équipe.
+- Au centre : chaque camp avec **−** (retirer le dernier point, seulement le camp qui l'a gagné) et **+** (compter le point), la pastille du serveur, les points en Outfit 200 ; entre les deux, les jeux de chaque set et « SET 3 » / « TIE-BREAK ». En double, les prénoms sous le nom d'équipe.
 - En bas : **Quitter**, **Pause** (enregistrement, voix et horloge arrêtés sur ce téléphone, « Reprendre »), **VAR** (citron). Les + et − à côté des noms comptent tout de suite, sans validation : l'écran de fin les liste.
 - **Infos** : le retour caméra, la liaison (Bluetooth, Wi-Fi, voix, chacun avec son état), REC avec les images par seconde mesurées, et la configuration (points en mémoire, taille d'un point, stockage, cadence). La caméra tourne en permanence, même panneau fermé. **Calibrer** (citron, en haut à droite de l'image) : l'image passe en plein écran, ✕ en haut à gauche, la pastille « CALIBRAGE MANUEL » au centre, le joueur touche les 4 coins du court puis les glisse (en maintenant, une loupe à côté du point), en bas « Annuler » (le dernier point), « Pivoter » et « Valider ». Ensuite, les lignes du court en citron sur l'aperçu, et « Recalibrer ».
 
