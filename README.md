@@ -63,8 +63,14 @@ Professional line-calling systems cost around $100,000 per court. Amateur apps t
 
 ## How it works
 
+<p align="center">
+  <img src="docs/images/slides/setup.png" alt="The setup: a host phone behind one baseline, a guest phone behind the other" width="90%">
+</p>
+
+**The setup.** Phones stand behind the baselines, in landscape, filming the court. The phone that creates the session is the **host** (*hôte*), every other one joins as a **guest** (*invité*). One phone is enough to play. Two, one behind each baseline, cover the whole court: each phone reads best the half of the court nearest to it.
+
 1. **Create a session** on one phone. Pick singles or doubles, the format, the court and the players: everything is prefilled.
-2. **Place the phones** behind the baselines, in landscape. Other phones join by scanning the QR code, now or later in the match.
+2. **Place the phones** behind the baselines. Other phones join by scanning the QR code or typing the session phrase, now or later in the match.
 3. **Play.** Call the score as usual. Each phone cuts its video at the end of every point.
 4. **Disagree? Press VAR.** Every phone opens the replay of the same point from its own angle. Turn on tracking to see the ball, the court lines and the bounce reading.
 5. **Decide together.** Point for one side, point for the other, or replay the point. If you still disagree, close the replay: the score stays as it was.
