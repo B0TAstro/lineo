@@ -83,9 +83,14 @@ export function MatchScreen({ session }: { session: MatchSession }) {
   const health = useDeviceHealth();
   // Hot: 30 frames per second from the next point, never in the middle of one (the camera would
   // start over). It does not go back up: a phone that has been hot heats again fast
+  // Once lowered, it stays: a point taken back (−) must not bring 60 back in the point replayed
   const [hotAtPoint, setHotAtPoint] = useState<number>();
+  const [fpsLowered, setFpsLowered] = useState(false);
   if (isHot(health) && hotAtPoint === undefined) setHotAtPoint(view.points.length);
-  const filmFps = hotAtPoint !== undefined && view.points.length > hotAtPoint ? 30 : settings.fps;
+  if (!fpsLowered && hotAtPoint !== undefined && view.points.length > hotAtPoint) {
+    setFpsLowered(true);
+  }
+  const filmFps = fpsLowered ? 30 : settings.fps;
   // Room on the phone for the points kept: checked when the match opens, again on « Réessayer »
   const [missingMB, setMissingMB] = useState(() =>
     missingStorageMB(freeStorageMB(), settings.savedPoints),
@@ -99,6 +104,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
     camera.videoOutput,
     camera.running && cameraActive,
     settings.savedPoints,
+    camera.selectedFps,
   );
   useClipsFromLog(log, setup, clips);
   // The court the finder placed, kept to tell it apart from one placed by hand: Infos says it once
@@ -343,7 +349,12 @@ export function MatchScreen({ session }: { session: MatchSession }) {
       />
 
       {showSettings && (
-        <Animated.View entering={fadeIn} exiting={fadeOut} style={StyleSheet.absoluteFill}>
+        <Animated.View
+          entering={fadeIn}
+          exiting={fadeOut}
+          style={StyleSheet.absoluteFill}
+          accessibilityViewIsModal
+        >
           <SettingsScreen duringMatch onClose={() => setShowSettings(false)} />
         </Animated.View>
       )}

@@ -96,6 +96,7 @@ Chaque + et − garde le téléphone qui l'a tapé : l'écran de fin les liste t
 
 - L'hôte tire une **phrase de session** de 12 caractères (`logic/sessionPhrase`, 60 bits de hasard, sans lettres ambiguës). Le **code** public en est tiré par SHA-256, la **clé** de 32 octets par PBKDF2 (20 000 itérations). Taper la phrase redonne le même code et la même clé : rien n'est échangé par radio.
 - Chaque message est **chiffré et signé** (XChaCha20-Poly1305, `@noble/ciphers`). Le côté qui l'a scellé (hôte ou invité) est signé avec lui : un message renvoyé à celui qui l'a écrit est rejeté.
+- La **version du protocole** est signée avec chaque message : un téléphone d'une autre version (qui a tapé la phrase : contrairement au QR code, elle ne porte pas de version) n'ouvre aucun message de la session, et aucun des siens n'est ouvert.
 - Un message déjà reçu est ignoré, et un invité refuse un journal plus court que le sien : on ne peut pas rejouer un vieux message.
 - **Compromis assumé** : la clé a 60 bits d'entropie au lieu de 256, pour qu'une phrase se tape à la main. Pour un espion qui aurait capté un message chiffré, chaque essai de phrase coûte 20 000 SHA-256, soit environ 2^74 opérations pour toutes les essayer : hors de portée pour un match de tennis.
 - La saisie est tolérante : minuscules, espaces et tirets acceptés, O lu 0, I et L lus 1.

@@ -1,11 +1,16 @@
 import { useLocalSearchParams } from 'expo-router';
 
+import { WelcomeScreen } from '@/features/home';
 import { GuestMatch, HostMatch, InvalidLink } from '@/features/match';
 import { readPhrase, toSession } from '@/features/session';
+import { useSettings } from '@/features/settings';
 import { useOrientation } from '@/shared/ui/orientation';
 
 export default function MatchRoute() {
-  useOrientation('landscape');
+  // A lineo://match link can open the app straight here, on its first launch: nothing is filmed
+  // before the players' agreement. The link's parameters stay, the match starts once it is given
+  const { accepted } = useSettings();
+  useOrientation(accepted ? 'landscape' : 'portrait');
   // role 'host' | 'guest', s session code, k session key, w the host's Wi-Fi addresses, p the host's session phrase, form match settings
   const params = useLocalSearchParams<{
     role?: string;
@@ -15,6 +20,8 @@ export default function MatchRoute() {
     p?: string;
     form?: string;
   }>();
+
+  if (!accepted) return <WelcomeScreen />;
 
   const session = toSession(params.s, params.k, params.w);
   if (!session) return <InvalidLink />;

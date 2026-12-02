@@ -52,7 +52,9 @@ export function servingOrder(draft: DoublesDraft): { A: string[]; B: string[] } 
     const inIt = members(draft, side);
     const lead = inIt.find((index) => leads.includes(index));
     return [...inIt.filter((i) => i === lead), ...inIt.filter((i) => i !== lead)].map(
-      (index) => draft.players[index]?.name.trim() ?? '',
+      // A blank name gets its default here, from its own place: once reordered, « Joueur 2 »
+      // chosen to serve first would otherwise be renamed « Joueur 1 »
+      (index) => draft.players[index]?.name.trim() || `Joueur ${index + 1}`,
     );
   };
   return { A: team('A'), B: team('B') };

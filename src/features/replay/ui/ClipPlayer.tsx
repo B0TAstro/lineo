@@ -140,7 +140,11 @@ export function ClipPlayer({
     seekTo(t);
   };
 
-  const stepFrame = (direction: 1 | -1) => pauseAt(timeRef.current + direction / fps);
+  // One frame of the file on screen: a match's files are not all filmed at the same rate (30 i/s
+  // once the phone got hot)
+  const fpsAt = (t: number) => timeline.segments[locate(timeline, t).index]?.fps ?? fps;
+  const stepFrame = (direction: 1 | -1) =>
+    pauseAt(timeRef.current + direction / fpsAt(timeRef.current));
 
   /**
    * Pauses on the next (or previous) moment worth a look: just before a loud sound (a hit, a
@@ -156,7 +160,7 @@ export function ClipPlayer({
   };
 
   const togglePlay = () => {
-    if (!playing && timeRef.current >= timeline.totalS - 1 / fps) seekTo(0);
+    if (!playing && timeRef.current >= timeline.totalS - 1 / fpsAt(timeline.totalS)) seekTo(0);
     setPlaying((p) => !p);
   };
 
@@ -263,7 +267,8 @@ export function ClipPlayer({
               onLoad={(e) => {
                 if (index !== initial.index) return;
                 // Already on the right frame: no seek, so no onSeek event to wait for
-                if (initial.localS < 1 / fps) onInitialSeekDone();
+                if (initial.localS < 1 / (timeline.segments[index]?.fps ?? fps))
+                  onInitialSeekDone();
                 else videoRefs.current[index]?.seek(initial.localS, 0);
               }}
               onSeek={() => {

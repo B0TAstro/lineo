@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useEffect, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/shared/ui/IconButton';
@@ -43,10 +43,26 @@ export function SettingsScreen({
   const update = (changes: Parameters<typeof appSettings.update>[0]) => appSettings.update(changes);
   // The terms or the privacy policy, read over the settings
   const [reading, setReading] = useState<LegalTextId>();
+  // Over a match, Android's back button closes the legal text, then the settings, never the match
+  // behind them. Whichever back handler came last runs first: this one knows both
+  useEffect(() => {
+    if (!onClose) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (reading) setReading(undefined);
+      else onClose();
+      return true;
+    });
+    return () => back.remove();
+  }, [onClose, reading]);
+  // The legal text open: the settings behind it are hidden from screen readers
+  const hidden = {
+    accessibilityElementsHidden: reading !== undefined,
+    importantForAccessibility: reading !== undefined ? 'no-hide-descendants' : 'auto',
+  } as const;
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
+      <View style={styles.header} {...hidden}>
         <IconButton
           icon="close"
           label="Fermer"
@@ -54,7 +70,7 @@ export function SettingsScreen({
           onPress={onClose ?? (() => router.back())}
         />
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} {...hidden}>
         <ScreenTitle section="Lineo" title="Paramètres" />
         {duringMatch && (
           <Text style={styles.note}>
@@ -129,7 +145,7 @@ export function SettingsScreen({
         </Text>
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View style={styles.footer} {...hidden}>
         <View style={styles.links}>
           <LegalLink label="Conditions d’utilisation" onPress={() => setReading('terms')} />
           <Text style={styles.linkDot}>·</Text>

@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,8 +15,23 @@ import type { LegalText } from '../logic/legal';
  * settings are also opened over a match, which must stay where it is
  */
 export function LegalScreen({ text, onClose }: { text: LegalText; onClose: () => void }) {
+  // Android's back button closes the text, not the screen under it (over a match: the match)
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => back.remove();
+  }, [onClose]);
+
   return (
-    <Animated.View entering={fadeIn} exiting={fadeOut} style={styles.overlay}>
+    <Animated.View
+      entering={fadeIn}
+      exiting={fadeOut}
+      style={styles.overlay}
+      // VoiceOver stays in the text: the settings behind are hidden from it (TalkBack: see the settings)
+      accessibilityViewIsModal
+    >
       <SafeAreaView style={styles.screen}>
         <View style={styles.header}>
           <IconButton icon="back" label="Retour aux paramètres" variant="plain" onPress={onClose} />

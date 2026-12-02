@@ -17,6 +17,8 @@ export interface VideoRecorder {
 export type RecorderEvents = {
   onSegment: (segment: Segment) => void;
   onChange: () => void;
+  /** The frame rate the camera is set to now, stamped on the file that starts */
+  fps: () => number | undefined;
 };
 
 /** Builds the recorder (factory): the clips decide what to do with its events */
