@@ -81,7 +81,7 @@ src/
 ├── sports/
 │   └── tennis/       ce qui change d'un sport à l'autre : machine à états du score, libellés, annonces, format du match, terrain (lieu, surface, format)
 └── shared/     ce qui ne connaît aucun métier
-    ├── ui/           design system (voir `docs/design.md`) : theme, Icon, Logo, Button, Chip, TextField, Toggle, ScreenTitle, StatusDot, ServeDot, IconButton…
+    ├── ui/           design system (voir `docs/design.md`) : theme, motion (animations), Tappable (appui), Icon, Logo, Button, Chip, TextField, Toggle, ScreenTitle, StatusDot, ServeDot, IconButton…
     ├── lib/          TS pur : base64url
     └── native/       files, random
 ```
@@ -336,6 +336,12 @@ Les constats mesurés dans `temoin-poc-cv-tracking/CLAUDE.md` (symétrie du cour
 - **Permission caméra refusée** : bouton « Ouvrir les Réglages ».
 - **Premier lancement** (`home/ui/WelcomeScreen`) : l'accord des joueurs (RGPD : filmé et lu sur le téléphone, vidéos supprimées en fin de match, prénoms seulement), puis la caméra et le micro, l'un après l'autre. L'accord est gardé dans `settings.json` (`accepted`). Bluetooth et réseau local sont demandés par le système à la première session.
 - **Vibrations** (`expo-haptics`, `match/useMatchFeedback.ts`), jamais de bip (le micro est à la voix, un bip pourrait compter comme une annonce) : légère à chaque point compté, double à l'ouverture du VAR, longue quand le lien est perdu. Seulement sur un changement : un invité qui rattrape le match en arrivant ne vibre pas pour chaque point.
+
+## Animations (v1.0)
+
+- Toutes dans `shared/ui/motion.ts` (Reanimated) : 150 ms pour un appui ou une couleur, 220 ms pour ce qui entre ou sort, 60 ms entre deux blocs d'une cascade, jamais plus de 250 ms (design §8). Aucune pendant l'échange : le score ne bouge qu'à la fin d'un point.
+- « Réduire les animations » du téléphone : Reanimated le suit seul (`ReduceMotion.System`, son défaut), chaque animation saute à sa fin ; les écrans de la pile passent en fondu (`useReducedMotion` dans `app/_layout.tsx`).
+- Ce qui bouge : les menus glissent de la droite, « Rejoindre » et les Paramètres montent du bas, le match arrive en fondu (il cache le passage en paysage) ; l'accueil, le premier lancement et la fin de match entrent en cascade ; les étapes de « Nouvelle session » arrivent du côté où l'on va et la barre d'étape s'étire ; un choix (`Chip`) se remplit en fondu ; boutons, choix et icônes rondes cèdent à 97 % sous le doigt (`Tappable`) ; un nouveau chiffre du score monte (200 ms) et la pastille de service apparaît en fondu ; les bannières de chauffe et de batterie tombent du haut ; replay, invitation et Paramètres du match en fondu ; la carte de lecture assistée change de taille sans sauter.
 
 ## Contraintes
 
