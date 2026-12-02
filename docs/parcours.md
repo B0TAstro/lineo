@@ -16,11 +16,11 @@ flowchart TB
 
   E3["<b>ÉCRAN 3 · Connexion et placement</b><br/><i>pas construit</i><br/>━━━━━━━━━━━━<br/>on arrive directement sur le match ;<br/>le QR code s'ouvre depuis le match"]
 
-  E4["<b>ÉCRAN 4 · Score</b> (pendant tout le match, en paysage)<br/>━━━━━━━━━━━━<br/>− LÉA + &nbsp;&nbsp; 30 &nbsp;&nbsp; 4 · 3 &nbsp;&nbsp; 15 &nbsp;&nbsp; − TOM +<br/>pastille sur le joueur qui sert<br/><i>identique sur tous les téléphones (1 à N)</i><br/>━━━━━━━━━━━━<br/>[ VAR ] · Pause · Terminer<br/>rail : Infos · QR · caméra · voix"]
+  E4["<b>ÉCRAN 4 · Score</b> (pendant tout le match, en paysage)<br/>━━━━━━━━━━━━<br/>− JOUEUR A + &nbsp;&nbsp; 30 &nbsp;&nbsp; 4 · 3 &nbsp;&nbsp; 15 &nbsp;&nbsp; − JOUEUR B +<br/>pastille sur le joueur qui sert<br/><i>identique sur tous les téléphones (1 à N)</i><br/>━━━━━━━━━━━━<br/>[ VAR ] · Pause · Terminer<br/>rail : Infos · QR · caméra · voix"]
 
   INFO["<b>Infos</b> (panneau du match)<br/>━━━━━━━━━━━━<br/>Aperçu caméra et lignes du court<br/>Calibrer (4 coins, loupe)<br/>Liens Bluetooth et Wi-Fi · cadence"]
 
-  E5["<b>ÉCRAN 5 · Replay</b><br/>s'ouvre sur TOUS les téléphones de la session<br/>━━━━━━━━━━━━<br/>Chacun montre ses propres clips, son angle<br/>Ralenti · image par image · zoom · sons marqués<br/>Tracking : balle, lignes, rebonds probables<br/>Lecture assistée : « 70 % dehors · ± 9 cm »<br/>━━━━━━━━━━━━<br/>[ Point Léa ] [ Point Tom ] [ Point rejoué ] → Valider<br/>ou ← Retour au score sans changement"]
+  E5["<b>ÉCRAN 5 · Replay</b><br/>s'ouvre sur TOUS les téléphones de la session<br/>━━━━━━━━━━━━<br/>Chacun montre ses propres clips, son angle<br/>Ralenti · image par image · zoom · sons marqués<br/>Tracking : balle, lignes, rebonds probables<br/>Lecture assistée : « 70 % dehors · ± 9 cm »<br/>━━━━━━━━━━━━<br/>[ Point Joueur A ] [ Point Joueur B ] [ Point rejoué ] → Valider<br/>ou ← Retour au score sans changement"]
 
   E6["<b>ÉCRAN 6 · Corriger plus loin</b><br/><i>pas construit</i><br/>━━━━━━━━━━━━<br/>le − retire le dernier point"]
 

@@ -52,7 +52,7 @@ iOS **et** Android, et une session doit fonctionner avec un iPhone et un Android
 | Liaison | Bluetooth Low Energy en priorité (`munim-bluetooth`), Wi-Fi local en secours |
 | Chiffrement | `@noble/ciphers` (XChaCha20-Poly1305), `expo-crypto` pour la clé de session |
 | Vision | `react-native-fast-opencv` pour les pixels, maths en TypeScript |
-| Tests | Jest (jest-expo) configuré, **aucun fichier de test pour l'instant** (choix de Tom) : `npm test` passe à vide (`--passWithNoTests`) |
+| Tests | Jest (jest-expo) configuré, **aucun fichier de test pour l'instant** (choix du développeur) : `npm test` passe à vide (`--passWithNoTests`) |
 | CI | GitHub Actions |
 
 Les libs marquées « candidate » ou non encore testées sur Android doivent être validées sur un vrai téléphone avant d'être considérées comme acquises.
@@ -98,7 +98,7 @@ features/<nom>/
 ```
 **Ajouter une fonctionnalité** (le suivi de balle en v0.5) = ajouter `features/ball-tracking/` avec ces sous-dossiers, puis l'importer depuis l'écran qui s'en sert : `import { useBallTrack } from '@/features/ball-tracking'`. **Ajouter un sport** = ajouter `sports/badminton/` ; il faudra alors une interface commune (créer un match, appliquer un point, afficher le score), aujourd'hui le journal appelle directement le tennis.
 
-Qui appelle qui (exemple, le tap « +1 Léa ») : `features/match/ui/MatchControls` → `dispatch` → `features/session/useHostSession` → `logic/hostLog` valide (`logic/matchLog` → `sports/tennis/stateMachine`) et numérote → `native/ble/BleHost` diffuse à tous → le journal change → `MatchScreen` se ré-affiche → `features/score/ui/ScoreDisplay`.
+Qui appelle qui (exemple, le tap « +1 Joueur A ») : `features/match/ui/MatchControls` → `dispatch` → `features/session/useHostSession` → `logic/hostLog` valide (`logic/matchLog` → `sports/tennis/stateMachine`) et numérote → `native/ble/BleHost` diffuse à tous → le journal change → `MatchScreen` se ré-affiche → `features/score/ui/ScoreDisplay`.
 
 Règles (imposées par ESLint dans `eslint.config.js`) :
 - **Sens unique** : `app → features → sports → shared`. `shared` ne connaît ni fonctionnalité ni sport ; un sport ne connaît que ses règles.
@@ -134,7 +134,7 @@ Tout est décrit dans `docs/recording.md`. Les règles à ne pas défaire :
 - Elle couvre : points, égalité, avantage, point décisif, jeux, sets, tie-break, super tie-break, fin de match, rotation des serveurs, changements de côté.
 - Pensée **par équipe** dès le départ (1 joueur en simple, 2 en double).
 - **Double et 5 sets** (v1.0) : `SetupForm.bestOf` (3 ou 5 ; absent chez un hôte plus ancien : 3) donne `setsToWinMatch` ; en 5 sets, le super tie-break remplace le 5e set. En double, chaque camp a un nom (`Side.name`, celui de l'équipe) et ses 2 joueurs **dans l'ordre de service** (`SetupForm.teams`, le premier sert le premier pour l'équipe ; à la création on choisit le premier serveur du match, puis celui de l'autre équipe). `MatchState.servers` garde, pour chaque camp, l'indice du joueur qui sert son prochain jeu de service : les quatre servent à tour de rôle (A1, B1, A2, B2). En tie-break, chacun sert deux points dans ce même ordre (le premier un seul), et la rotation continue au set suivant, que l'équipe qui a reçu en premier commence (`servingPlayer`). Le receveur n'est pas suivi : il ne change rien au score. Les + et − restent par équipe. `PROTOCOL_VERSION` 6 : un invité plus ancien compterait un autre match à partir du même journal.
-- **+ et − comptent tout de suite**, sans validation (v0.7, `point-tapped` / `point-undone`) : plus de « Point pour Léa ? Refuser / Valider ». Chaque + et − garde le téléphone qui l'a tapé (`by` : `'host'` ou l'identifiant tiré au hasard par l'invité), et l'écran de fin les liste tous (`match/logic/handPoints.ts` : « +1 Léa · 30-15 · Téléphone 2 ») : tout le monde voit après coup ce qui a été tapé, et où. Avec la voix, l'annonce du serveur compte et le silence du receveur vaut accord. VAR reste toujours disponible.
+- **+ et − comptent tout de suite**, sans validation (v0.7, `point-tapped` / `point-undone`) : plus de « Point pour Joueur A ? Refuser / Valider ». Chaque + et − garde le téléphone qui l'a tapé (`by` : `'host'` ou l'identifiant tiré au hasard par l'invité), et l'écran de fin les liste tous (`match/logic/handPoints.ts` : « +1 Joueur A · 30-15 · Téléphone 2 ») : tout le monde voit après coup ce qui a été tapé, et où. Avec la voix, l'annonce du serveur compte et le silence du receveur vaut accord. VAR reste toujours disponible.
 
 ## Voix (v0.3)
 
@@ -349,9 +349,9 @@ GitHub Actions, dans `.github/` :
 
 ## Conventions
 
-- Code, commentaires, tests, commits : anglais. Interface : français. Échanges avec Tom : français.
+- Code, commentaires, tests, commits : anglais. Interface : français. Échanges avec le développeur : français.
 - Proposer un plan avant de coder et attendre la validation. Avancer brique par brique, testable sur un vrai téléphone.
-- Expliquer chaque choix technique en quelques lignes : Tom doit pouvoir le justifier devant un jury.
+- Expliquer chaque choix technique en quelques lignes : le développeur doit pouvoir le justifier devant un jury.
 - Petits commits clairs à chaque étape qui marche.
 - Ne jamais affirmer une capacité d'API ou de lib sans l'avoir vérifiée.
 

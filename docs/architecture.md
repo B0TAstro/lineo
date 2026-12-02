@@ -153,7 +153,7 @@ Deux libs sont patchées (`patches/`, appliqué à l'installation) : Vosk, pour 
 
 ## Deux parcours à travers le code
 
-**Un « +1 Léa » tapé sur un invité**
+**Un « +1 Joueur A » tapé sur un invité**
 
 1. `score/ui/ScoreDisplay` → `match/ui/MatchScreen` → `dispatch({ type: 'point-tapped', … })`.
 2. `session/SessionGuest` choisit le lien (Bluetooth s'il est sain, sinon Wi-Fi) et envoie l'intention, scellée par `logic/SealedCodec`.

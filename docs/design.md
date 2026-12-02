@@ -70,7 +70,7 @@ S'ouvre **sur tous les téléphones de la session en même temps**, chacun avec 
 - Au centre : image précédente, son précédent, lecture, son suivant, image suivante.
 - En bas : la barre de lecture (tap ou glisser) avec un **losange citron par son fort**, puis ✦ suivi de la balle, son, vitesse **x1 → x0,5 → x0,25**. Pas de plein écran : un tap sur la vidéo efface déjà les contrôles, et le panneau de décision se ferme par son bouton.
 - S'ouvre à x1, au début du point, ou une seconde avant sa fin (Paramètres). Pincer pour zoomer, double-tap pour revenir. Le son ne joue qu'à x1.
-- Le panneau de décision : Point Léa, Point Tom, Point rejoué, puis l'autre camp valide. **← Retour** ferme sans rien changer.
+- Le panneau de décision : Point Joueur A, Point Joueur B, Point rejoué, puis l'autre camp valide. **← Retour** ferme sans rien changer.
 - Le suivi de la balle : une sphère citron, une traînée blanche légère, et une marque au sol à chaque rebond probable, plus pâle si aucun son ne l'accompagne.
 - Build dev : l'icône robot remplace les points du match par les vidéos de test.
 

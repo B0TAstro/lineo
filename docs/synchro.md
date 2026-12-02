@@ -29,7 +29,7 @@ sequenceDiagram
 
   rect rgb(238,240,236)
   Note over S,I2: Un + tapé à la main (la voix n'a pas compris)
-  I2->>H: intention « +1 Léa » (tapée sur le téléphone 2)
+  I2->>H: intention « +1 Joueur A » (tapée sur le téléphone 2)
   H->>H: validée → événement n°43, avec le téléphone qui l'a tapée
   H-->>I1: événement n°43
   H-->>I2: événement n°43
@@ -42,7 +42,7 @@ sequenceDiagram
   H-->>I1: événement « VAR ouvert »
   H-->>I2: événement « VAR ouvert »
   Note over H,I2: chaque téléphone met sa caméra en pause, coupe la voix<br/>et ouvre SES 3 derniers points, depuis SON point de vue (aucune vidéo échangée)
-  Note over H,I2: les joueurs décident ensemble devant n'importe quel téléphone<br/>« Point Léa », « Point Tom » ou « Point rejoué », puis Valider<br/>la lecture assistée n'est qu'une indication chiffrée
+  Note over H,I2: les joueurs décident ensemble devant n'importe quel téléphone<br/>« Point Joueur A », « Point Joueur B » ou « Point rejoué », puis Valider<br/>la lecture assistée n'est qu'une indication chiffrée
   I1->>H: intentions : résultat (ex. point corrigé) + « VAR fermé »
   H-->>I1: événements, retour au score mis à jour
   H-->>I2: événements, retour au score mis à jour
