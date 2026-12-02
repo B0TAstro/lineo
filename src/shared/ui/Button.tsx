@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
+import { Tappable } from './Tappable';
 import { borderWidth, colors, fonts, radius, touch, type } from './theme';
 
 type Variant = 'primary' | 'secondary' | 'var' | 'ghost';
@@ -24,23 +25,19 @@ export function Button({
   const onAccent = variant === 'primary' || variant === 'var';
   const color = onAccent ? colors.onAccent : colors.text;
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [
-        styles.base,
-        styles[variant],
-        (pressed || disabled) && styles.dim,
-        style,
-      ]}
+      style={[styles.base, styles[variant], disabled && styles.dim, style]}
+      pressedStyle={styles.dim}
     >
       <View style={styles.content}>
         {icon && <Icon name={icon} color={color} />}
         <Text style={[styles.label, variant === 'var' && styles.labelVar, { color }]}>{label}</Text>
       </View>
-    </Pressable>
+    </Tappable>
   );
 }
 

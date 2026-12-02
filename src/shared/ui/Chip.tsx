@@ -1,5 +1,14 @@
-import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, Text, type ViewStyle } from 'react-native';
+import {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
+import { motion } from './motion';
+import { Tappable } from './Tappable';
 import { borderWidth, colors, fonts, radius } from './theme';
 
 /** One choice among a few (simple or double, who serves first): the selected one is plain white */
@@ -17,17 +26,23 @@ export function Chip({
   onPress: () => void;
   style?: ViewStyle;
 }) {
+  // The white fills the chip that was chosen, and leaves the one that no longer is
+  const on = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    on.set(withTiming(selected ? 1 : 0, { duration: motion.fast }));
+  }, [on, selected]);
+  const fill = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(on.get(), [0, 1], ['rgba(255,255,255,0)', colors.text]),
+    borderColor: interpolateColor(on.get(), [0, 1], [colors.border, colors.text]),
+  }));
+
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      style={({ pressed }) => [
-        styles.chip,
-        selected && styles.on,
-        pressed && styles.pressed,
-        style,
-      ]}
+      style={[styles.chip, style, fill]}
+      pressedStyle={styles.pressed}
     >
       <Text
         style={[styles.label, compact && styles.labelCompact, selected && styles.labelOn]}
@@ -35,7 +50,7 @@ export function Chip({
       >
         {label}
       </Text>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -46,11 +61,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: radius,
     borderWidth,
-    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  on: { backgroundColor: colors.text, borderColor: colors.text },
   pressed: { opacity: 0.6 },
   label: { fontFamily: fonts.regular, fontSize: 18, color: colors.text },
   labelCompact: { fontSize: 16 },

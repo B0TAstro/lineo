@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
+import { Tappable } from './Tappable';
 import { colors } from './theme';
 
 /**
@@ -24,22 +25,18 @@ export function IconButton({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: disabled ?? false, selected: selected ?? false }}
       hitSlop={8}
-      style={({ pressed }) => [
-        styles.base,
-        styles[variant],
-        selected && styles.selected,
-        (pressed || disabled) && styles.dim,
-      ]}
+      style={[styles.base, styles[variant], selected && styles.selected, disabled && styles.dim]}
+      pressedStyle={styles.dim}
     >
       <Icon name={icon} {...(selected && { color: colors.onAccent })} />
-    </Pressable>
+    </Tappable>
   );
 }
 
