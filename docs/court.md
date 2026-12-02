@@ -2,6 +2,8 @@
 
 Comment l'app trouve le court toute seule, en **v0.8**, sans modèle de vision : OpenCV pour les pixels, de la géométrie en TypeScript pour le reste. La recherche part quelques secondes après le début du match, puis à chaque point tant qu'aucun court n'est placé. Elle donne les mêmes 4 points que le calibrage manuel, que le joueur peut ajuster dans « Calibrer ». Les réglages et leurs mesures sont dans [`CLAUDE.md`](../CLAUDE.md#court-détecté-v08).
 
+![Suivre la balle et le court, sans IA](images/slides/vision.png)
+
 Image pour les slides : [`images/court.png`](images/court.png) (`npm run docs:images -- court` la regénère depuis ce fichier).
 
 ```mermaid

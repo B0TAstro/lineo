@@ -2,6 +2,10 @@
 
 Comment l'app lit un rebond dans le replay, en **v0.9**, sans modèle de vision : la trajectoire de la balle donne le rebond, le court calibré donne les centimètres, et la carte « Lecture assistée » dit à quel point la balle a des chances d'être dehors. Elle ne tranche jamais : c'est une probabilité avec sa marge d'erreur, les joueurs décident. Les réglages et leurs mesures sont dans [`CLAUDE.md`](../CLAUDE.md#rebond-et-confiance-v09).
 
+![Le rebond : quand la trajectoire casse](images/slides/bounce.png)
+
+![La lecture assistée : dedans ou dehors ?](images/slides/reading.png)
+
 Image pour les slides : [`images/bounce.png`](images/bounce.png) (`npm run docs:images -- bounce` la regénère depuis ce fichier).
 
 ```mermaid

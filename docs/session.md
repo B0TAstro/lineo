@@ -2,6 +2,8 @@
 
 Comment les téléphones d'un match se relient, en **v1.0** : un hôte, de 0 à N invités, un journal d'événements que seul l'hôte écrit, deux liens (Bluetooth d'abord, Wi-Fi local en secours), et chaque message chiffré. Tout est dans `features/session`. Le déroulé d'une annonce et d'un VAR est dans [`synchro.md`](synchro.md) ; l'ensemble de l'app dans [`architecture.md`](architecture.md).
 
+![Un hôte, des invités, un seul journal](images/slides/session.png)
+
 Image pour les slides : [`images/session.png`](images/session.png) (`npm run docs:images -- session` la regénère depuis ce fichier).
 
 ```mermaid

@@ -2,6 +2,8 @@
 
 Comment chaque téléphone filme le match, en **v1.0** : un fichier vidéo par point, une mémoire comptée en points et non en secondes, et rien qui reste après le match. Tout est dans `features/recording` (la caméra, l'enregistreur, la file des clips) et `features/device` (la chauffe et la place libre). L'ensemble de l'app est dans [`architecture.md`](architecture.md).
 
+![Le replay : un buffer qui se compte en points](images/slides/buffer.png)
+
 Image pour les slides : [`images/recording.png`](images/recording.png) (`npm run docs:images -- recording` la regénère depuis ce fichier).
 
 ```mermaid

@@ -1,6 +1,6 @@
 # Documentation technique
 
-La doc de Lineo, en français comme l'app (*the technical docs are written in French*). Chaque page a son schéma, regénéré en image dans [`images/`](images) par `npm run docs:images`.
+La doc de Lineo, en français comme l'app (*the technical docs are written in French*). Chaque page a son schéma Mermaid, regénéré en image dans [`images/`](images) par `npm run docs:images`. Les illustrations des slides de présentation sont dans [`images/slides/`](images/slides) : elles ne se regénèrent pas, elles viennent de Figma.
 
 ## Commencer par
 

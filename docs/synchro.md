@@ -2,6 +2,8 @@
 
 Comment une annonce vocale, un + tapé et un VAR passent d'un téléphone à tous les autres, en **v1.0**. Chaque téléphone écoute ; l'hôte garde une seule version et la diffuse, par le Bluetooth ou le Wi-Fi local. Chaque message est chiffré et signé avec la clé de la session. Le protocole et les liens sont décrits dans [`session.md`](session.md).
 
+![La voix : le serveur annonce et Lineo écoute](images/slides/voice.png)
+
 Image pour les slides : [`images/synchro.png`](images/synchro.png) (`npm run docs:images` la regénère depuis ce fichier).
 
 ```mermaid
