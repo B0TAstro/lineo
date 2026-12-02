@@ -14,8 +14,14 @@ export type Bounce = { t: number; x: number; y: number; miss: number };
  */
 export type CameraView = 'behind' | 'side';
 
-/** Two flights further apart in time than this are not joined: the ball was lost in between */
-const MAX_GAP_S = 0.3;
+/**
+ * Two flights further apart in time than this are not joined: the ball was lost in between.
+ * 0.45 and not 0.3: a ball that bounces at a player's feet is lost for about 0.37 s (it merges
+ * with the player's moving area), just over the former limit. Measured on a steady high view of a
+ * rally: 6 bounces read instead of 4, the 2 gained checked frame by frame; on 9 other clips one
+ * more mark, nothing lost. At 0.6 marks appear on hits.
+ */
+const MAX_GAP_S = 0.45;
 /** The two flights must come this close to each other, of the frame width */
 const MAX_MISS = 0.025;
 /** They may meet this long before the end of the first, or after the start of the second */

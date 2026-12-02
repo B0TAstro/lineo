@@ -9,12 +9,11 @@ import { BALL_CONFIG, type BallConfig } from './ballConfig';
  *   'outdoor-dirt-singles': { maxRedOverGreen: 25 },
  *
  * The rule: a value enters here only once a video of that terrain shows it is needed. The base
- * was measured on one video (outdoor, hard, singles, filmed from behind the baseline); clay is
- * the only terrain measured since (see `CLAY`). Still pictures say nothing about a ball that is
- * told apart by its motion: it takes a video.
+ * was measured on one video (outdoor, hard, singles, filmed from behind the baseline); clay
+ * (see `CLAY`) and indoor hard courts (see `INDOOR_HARD`) are the terrains measured since. Still
+ * pictures say nothing about a ball that is told apart by its motion: it takes a video.
  *
  * What to measure next (worked out, not measured):
- * - indoor: `brighterBy` is probably too strict (less light, a more blurred ball);
  * - doubles: nothing expected, the ball is looked for on the whole picture.
  *
  * Measured and no use: lowering `brighterBy`, `yellowerBy` or `motionThreshold` does not bring
@@ -31,11 +30,23 @@ import { BALL_CONFIG, type BallConfig } from './ballConfig';
  */
 const CLAY: Partial<BallConfig> = { maxRedOverGreen: 255 };
 
+/**
+ * Indoor hard courts: a ball needs to be 15 grey levels brighter than before and after, not 25
+ * (less light, a more blurred ball). Measured on two indoor hard clips at about 30 frames per
+ * second: on one the ball is followed through a bounce it lost before (the bounce is found, and
+ * heard); on the other nothing changes (same bounce, same reading). It does not bring back a
+ * fast ball in front of the net: there it is a dim streak, which no threshold catches. Not for
+ * indoor clay: measured there, it loses a little (27 % of frames followed instead of 29).
+ */
+const INDOOR_HARD: Partial<BallConfig> = { brighterBy: 15 };
+
 const BY_TERRAIN: Partial<Record<Terrain, Partial<BallConfig>>> = {
   'outdoor-dirt-singles': CLAY,
   'outdoor-dirt-doubles': CLAY,
   'indoor-dirt-singles': CLAY,
   'indoor-dirt-doubles': CLAY,
+  'indoor-hard-singles': INDOOR_HARD,
+  'indoor-hard-doubles': INDOOR_HARD,
 };
 
 /** The ball detection and tracking settings for the terrain of the session: the base, then what it changes */
