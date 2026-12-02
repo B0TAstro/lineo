@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { VarSummary } from '@/features/replay';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
+import { fadeIn, rise } from '@/shared/ui/motion';
 import { ServeDot } from '@/shared/ui/ServeDot';
 import { colors, fonts, radius, space, type } from '@/shared/ui/theme';
 import { type MatchState, type SetScore, sideName, type SideId } from '@/sports/tennis';
@@ -91,13 +93,15 @@ export function MatchEndScreen({
     <SafeAreaView style={styles.screen} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.columns}>
         <View style={styles.left}>
-          <Text style={styles.section}>Match terminé</Text>
-          <Text style={styles.title} numberOfLines={1}>
-            {sideName(state, winner)} gagne
-          </Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
+          <Animated.View entering={rise(0)}>
+            <Text style={styles.section}>Match terminé</Text>
+            <Text style={styles.title} numberOfLines={1}>
+              {sideName(state, winner)} gagne
+            </Text>
+            <Text style={styles.subtitle}>{subtitle}</Text>
+          </Animated.View>
 
-          <View style={styles.table}>
+          <Animated.View entering={rise(1)} style={styles.table}>
             {row(winner)}
             <View style={styles.rule} />
             {row(winner === a.id ? b.id : a.id)}
@@ -109,10 +113,10 @@ export function MatchEndScreen({
                 </Text>
               ))}
             </View>
-          </View>
+          </Animated.View>
         </View>
 
-        <View style={styles.right}>
+        <Animated.View entering={rise(2)} style={styles.right}>
           <View style={styles.card}>
             <Figure label="Durée" value={duration(durationMs)} />
             <Figure label="Points revus au VAR" value={String(vars.reviewed)} />
@@ -149,13 +153,16 @@ export function MatchEndScreen({
               Litiges réglés en moyenne en {Math.round(averageVarMs / 1000)} s après le replay.
             </Text>
           )}
-        </View>
+        </Animated.View>
       </View>
 
-      <View style={styles.footer}>
+      <Animated.View entering={rise(3)} style={styles.footer}>
         <View style={styles.deleted}>
+          {/* The check appears once the last video is gone */}
           {videosGone ? (
-            <Icon name="check" />
+            <Animated.View entering={fadeIn}>
+              <Icon name="check" />
+            </Animated.View>
           ) : (
             <ActivityIndicator size="small" color={colors.accent} />
           )}
@@ -164,7 +171,7 @@ export function MatchEndScreen({
           </Text>
         </View>
         <Button label="Terminer" onPress={() => router.replace('/')} style={styles.done} />
-      </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }

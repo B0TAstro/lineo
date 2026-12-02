@@ -23,6 +23,7 @@ import { buildTimeline, locate, type Segment } from '@/features/recording';
 import { stopBeforePeak, useSoundPeaks } from '@/features/sound-peaks';
 import { toUri } from '@/shared/native/files';
 import { Fade } from '@/shared/ui/Fade';
+import { fadeIn } from '@/shared/ui/motion';
 import { colors, fonts } from '@/shared/ui/theme';
 import { ZoomableView } from '@/shared/ui/ZoomableView';
 import { formatOf, type Terrain } from '@/sports/tennis';
@@ -217,9 +218,11 @@ export function ClipPlayer({
     />
   );
   const panel = panelShown ? (
-    <SafeAreaView style={styles.panel} edges={['top', 'bottom', 'right']}>
-      {renderPanel(() => setPanelOpen(false))}
-    </SafeAreaView>
+    <Animated.View entering={fadeIn} style={styles.panelBox}>
+      <SafeAreaView style={styles.panel} edges={['top', 'bottom', 'right']}>
+        {renderPanel(() => setPanelOpen(false))}
+      </SafeAreaView>
+    </Animated.View>
   ) : null;
 
   if (timeline.segments.length === 0) {
@@ -426,7 +429,8 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', gap: 8 },
   bottomRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   time: { fontFamily: fonts.light, fontSize: 13, color: 'rgba(255,255,255,0.8)' },
-  panel: { width: 220, backgroundColor: colors.card },
+  panelBox: { width: 220 },
+  panel: { flex: 1, backgroundColor: colors.card },
   emptyTop: { paddingRight: 24 },
   emptyText: {
     fontFamily: fonts.light,

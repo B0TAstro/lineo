@@ -2,6 +2,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -29,6 +30,7 @@ import { useAppActive } from '@/shared/native/useAppActive';
 import { Button } from '@/shared/ui/Button';
 import { IconButton } from '@/shared/ui/IconButton';
 import { MessageScreen } from '@/shared/ui/MessageScreen';
+import { dropIn, dropOut, fadeIn, fadeOut } from '@/shared/ui/motion';
 import { colors, fonts, space } from '@/shared/ui/theme';
 import {
   roleLabel,
@@ -263,9 +265,15 @@ export function MatchScreen({ session }: { session: MatchSession }) {
               </Text>
             )}
             {warning !== undefined && (
-              <Text style={styles.warning} numberOfLines={1}>
+              <Animated.Text
+                key={warning}
+                entering={dropIn}
+                exiting={dropOut}
+                style={styles.warning}
+                numberOfLines={1}
+              >
                 {warning}
-              </Text>
+              </Animated.Text>
             )}
             <StatusPill recording={stats.recording} link={link} />
             {/* The match keeps the settings it started with: changes are for the next one */}
@@ -335,43 +343,48 @@ export function MatchScreen({ session }: { session: MatchSession }) {
       />
 
       {showSettings && (
-        <View style={StyleSheet.absoluteFill}>
+        <Animated.View entering={fadeIn} exiting={fadeOut} style={StyleSheet.absoluteFill}>
           <SettingsScreen duringMatch onClose={() => setShowSettings(false)} />
-        </View>
+        </Animated.View>
       )}
 
       {showQr && (
-        <InviteOverlay
-          sessionId={session.sessionId}
-          sessionKey={session.key}
-          wifi={session.role === 'host' ? session.wifi : []}
-          phrase={session.role === 'host' ? session.phrase : undefined}
-          phones={session.role === 'host' ? session.guests + 1 : 1}
-          link={link.state}
-          onClose={() => setShowQr(false)}
-        />
+        <Animated.View entering={fadeIn} exiting={fadeOut} style={StyleSheet.absoluteFill}>
+          <InviteOverlay
+            sessionId={session.sessionId}
+            sessionKey={session.key}
+            wifi={session.role === 'host' ? session.wifi : []}
+            phrase={session.role === 'host' ? session.phrase : undefined}
+            phones={session.role === 'host' ? session.guests + 1 : 1}
+            link={link.state}
+            onClose={() => setShowQr(false)}
+          />
+        </Animated.View>
       )}
 
+      {/* The replay fades in over the score on every phone, and fades out back to it */}
       {replay && (
-        <ReplayScreen
-          clips={replay.clips}
-          initialIndex={replay.initialIndex}
-          fps={camera.selectedFps ?? settings.fps}
-          assistedReading={settings.assistedReading}
-          trackingShowsCourt={settings.tracking === 'ball-court'}
-          replayStart={settings.replayStart}
-          terrain={terrain}
-          tracks={pointTracks}
-          courtLines={court.geometry}
-          calibration={court.calibration}
-          sides={[
-            { id: a.id, name: sideName(state, a.id), role: roleLabel(state, a.id) },
-            { id: b.id, name: sideName(state, b.id), role: roleLabel(state, b.id) },
-          ]}
-          // The players decided: the outcome goes to the log, then every phone goes back to the score
-          onOutcome={(outcome) => outcomeEvents(view, outcome).forEach(dispatch)}
-          onClose={() => dispatch({ type: 'var-closed' })}
-        />
+        <Animated.View entering={fadeIn} exiting={fadeOut} style={StyleSheet.absoluteFill}>
+          <ReplayScreen
+            clips={replay.clips}
+            initialIndex={replay.initialIndex}
+            fps={camera.selectedFps ?? settings.fps}
+            assistedReading={settings.assistedReading}
+            trackingShowsCourt={settings.tracking === 'ball-court'}
+            replayStart={settings.replayStart}
+            terrain={terrain}
+            tracks={pointTracks}
+            courtLines={court.geometry}
+            calibration={court.calibration}
+            sides={[
+              { id: a.id, name: sideName(state, a.id), role: roleLabel(state, a.id) },
+              { id: b.id, name: sideName(state, b.id), role: roleLabel(state, b.id) },
+            ]}
+            // The players decided: the outcome goes to the log, then every phone goes back to the score
+            onOutcome={(outcome) => outcomeEvents(view, outcome).forEach(dispatch)}
+            onClose={() => dispatch({ type: 'var-closed' })}
+          />
+        </Animated.View>
       )}
     </View>
   );
