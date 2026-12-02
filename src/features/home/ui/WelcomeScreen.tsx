@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { askCapturePermissions } from '@/features/recording';
@@ -7,6 +8,7 @@ import { appSettings } from '@/features/settings';
 import { Button } from '@/shared/ui/Button';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { Logo } from '@/shared/ui/Logo';
+import { rise } from '@/shared/ui/motion';
 import { colors, fonts, radiusCard, space, type } from '@/shared/ui/theme';
 
 /** What the players agree to (GDPR): what is filmed, where it stays, what is kept */
@@ -32,16 +34,20 @@ export function WelcomeScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
+      <Animated.View entering={rise(0)} style={styles.header}>
         <Logo height={72} />
         <Text style={styles.title}>Avant de commencer</Text>
-      </View>
+      </Animated.View>
       <View style={styles.card}>
         {PROMISES.map((promise, i) => (
-          <View key={promise.icon} style={[styles.row, i < PROMISES.length - 1 && styles.rowLine]}>
+          <Animated.View
+            key={promise.icon}
+            entering={rise(i + 1)}
+            style={[styles.row, i < PROMISES.length - 1 && styles.rowLine]}
+          >
             <Icon name={promise.icon} color={colors.accent} />
             <Text style={styles.text}>{promise.text}</Text>
-          </View>
+          </Animated.View>
         ))}
       </View>
       <Text style={styles.note}>

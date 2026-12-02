@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 import { IconButton } from '@/shared/ui/IconButton';
+import { resize, slideIn } from '@/shared/ui/motion';
 import { ScreenTitle } from '@/shared/ui/ScreenTitle';
 import { TextField } from '@/shared/ui/TextField';
 import { colors, fonts, space, type } from '@/shared/ui/theme';
@@ -30,6 +32,12 @@ type Format = { doubles: boolean; bestOf: 3 | 5 };
 export function CreateSessionScreen() {
   const [form, setForm] = useState<SetupForm>(DEFAULT_FORM);
   const [step, setStep] = useState(0);
+  // The next step comes in from the right, going back brings the one before from the left
+  const [from, setFrom] = useState<'right' | 'left'>('right');
+  const goTo = (next: number) => {
+    setFrom(next > step ? 'right' : 'left');
+    setStep(next);
+  };
   const [format, setFormat] = useState<Format>({ doubles: false, bestOf: 3 });
   const [doubles, setDoubles] = useState<DoublesDraft>(DEFAULT_DOUBLES);
   const update = (patch: Partial<SetupForm>) => setForm((previous) => ({ ...previous, ...patch }));
@@ -39,7 +47,7 @@ export function CreateSessionScreen() {
   // The key is worked out from the phrase: a fraction of a second, during which « Créer » waits
   const [creating, setCreating] = useState(false);
 
-  const back = () => (step > 0 ? setStep(step - 1) : router.back());
+  const back = () => (step > 0 ? goTo(step - 1) : router.back());
   const create = async () => {
     setCreating(true);
     const { phrase, sessionId, key } = await newSession();
@@ -68,116 +76,118 @@ export function CreateSessionScreen() {
           title={step === 2 && format.doubles ? 'Les équipes' : (STEPS[step] ?? '')}
         />
 
-        {step === 0 && (
-          <View style={styles.fields}>
-            <Field label="Format">
-              <Choice
-                options={[
-                  { value: false, label: 'Simple' },
-                  { value: true, label: 'Double' },
-                ]}
-                value={format.doubles}
-                onChange={(doubles) => setFormat({ ...format, doubles })}
-              />
-            </Field>
-            <Field label="Nombre de sets">
-              <Choice
-                options={[
-                  { value: '3', label: '3 sets' },
-                  { value: '5', label: '5 sets' },
-                ]}
-                value={String(format.bestOf)}
-                onChange={(bestOf) => setFormat({ ...format, bestOf: bestOf === '5' ? 5 : 3 })}
-              />
-            </Field>
-            <Field label="Dernier set">
-              <Choice
-                options={[
-                  { value: true, label: 'Super tie-break' },
-                  { value: false, label: 'Set normal' },
-                ]}
-                value={form.superTieBreak}
-                onChange={(superTieBreak) => update({ superTieBreak })}
-              />
-            </Field>
-            <Field label="À 40-40">
-              <Choice
-                options={[
-                  { value: false, label: 'Avantage' },
-                  { value: true, label: 'Point décisif' },
-                ]}
-                value={form.noAd}
-                onChange={(noAd) => update({ noAd })}
-              />
-            </Field>
-          </View>
-        )}
-
-        {step === 1 && (
-          <View style={styles.fields}>
-            <Field label="Lieu">
-              <Choice
-                options={[
-                  { value: 'indoor', label: 'Intérieur' },
-                  { value: 'outdoor', label: 'Extérieur' },
-                ]}
-                value={form.court.place}
-                onChange={(place) => update({ court: { ...form.court, place } })}
-              />
-            </Field>
-            <Field label="Surface">
-              <Choice
-                options={[
-                  { value: 'grass', label: 'Gazon' },
-                  { value: 'hard', label: 'Dur' },
-                  { value: 'dirt', label: 'Terre battue' },
-                ]}
-                value={form.court.surface}
-                onChange={(surface) => update({ court: { ...form.court, surface } })}
-              />
-            </Field>
-            <Text style={styles.hint}>
-              Ces informations aident l&apos;app à régler la détection selon la lumière et la
-              couleur du sol.
-            </Text>
-          </View>
-        )}
-
-        {step === 2 && format.doubles && <DoublesTeams draft={doubles} onChange={setDoubles} />}
-
-        {step === 2 && !format.doubles && (
-          <View style={styles.fields}>
-            <Field label="Joueurs">
-              <View style={styles.names}>
-                <TextField
-                  value={form.nameA}
-                  onChangeText={(nameA) => update({ nameA })}
-                  placeholder="Prénom ou initiales"
-                  maxLength={16}
+        <Animated.View key={step} entering={slideIn(from)}>
+          {step === 0 && (
+            <View style={styles.fields}>
+              <Field label="Format">
+                <Choice
+                  options={[
+                    { value: false, label: 'Simple' },
+                    { value: true, label: 'Double' },
+                  ]}
+                  value={format.doubles}
+                  onChange={(doubles) => setFormat({ ...format, doubles })}
                 />
-                <TextField
-                  value={form.nameB}
-                  onChangeText={(nameB) => update({ nameB })}
-                  placeholder="Prénom ou initiales"
-                  maxLength={16}
+              </Field>
+              <Field label="Nombre de sets">
+                <Choice
+                  options={[
+                    { value: '3', label: '3 sets' },
+                    { value: '5', label: '5 sets' },
+                  ]}
+                  value={String(format.bestOf)}
+                  onChange={(bestOf) => setFormat({ ...format, bestOf: bestOf === '5' ? 5 : 3 })}
                 />
-              </View>
-            </Field>
-            <Field label="Premier serveur">
-              <Choice
-                options={[
-                  { value: 'A', label: form.nameA || 'Joueur A' },
-                  { value: 'B', label: form.nameB || 'Joueur B' },
-                ]}
-                value={form.firstServer}
-                onChange={(firstServer) => update({ firstServer })}
-              />
-            </Field>
-            <Text style={styles.hint}>
-              Prénoms ou initiales uniquement. Rien n&apos;est enregistré après le match.
-            </Text>
-          </View>
-        )}
+              </Field>
+              <Field label="Dernier set">
+                <Choice
+                  options={[
+                    { value: true, label: 'Super tie-break' },
+                    { value: false, label: 'Set normal' },
+                  ]}
+                  value={form.superTieBreak}
+                  onChange={(superTieBreak) => update({ superTieBreak })}
+                />
+              </Field>
+              <Field label="À 40-40">
+                <Choice
+                  options={[
+                    { value: false, label: 'Avantage' },
+                    { value: true, label: 'Point décisif' },
+                  ]}
+                  value={form.noAd}
+                  onChange={(noAd) => update({ noAd })}
+                />
+              </Field>
+            </View>
+          )}
+
+          {step === 1 && (
+            <View style={styles.fields}>
+              <Field label="Lieu">
+                <Choice
+                  options={[
+                    { value: 'indoor', label: 'Intérieur' },
+                    { value: 'outdoor', label: 'Extérieur' },
+                  ]}
+                  value={form.court.place}
+                  onChange={(place) => update({ court: { ...form.court, place } })}
+                />
+              </Field>
+              <Field label="Surface">
+                <Choice
+                  options={[
+                    { value: 'grass', label: 'Gazon' },
+                    { value: 'hard', label: 'Dur' },
+                    { value: 'dirt', label: 'Terre battue' },
+                  ]}
+                  value={form.court.surface}
+                  onChange={(surface) => update({ court: { ...form.court, surface } })}
+                />
+              </Field>
+              <Text style={styles.hint}>
+                Ces informations aident l&apos;app à régler la détection selon la lumière et la
+                couleur du sol.
+              </Text>
+            </View>
+          )}
+
+          {step === 2 && format.doubles && <DoublesTeams draft={doubles} onChange={setDoubles} />}
+
+          {step === 2 && !format.doubles && (
+            <View style={styles.fields}>
+              <Field label="Joueurs">
+                <View style={styles.names}>
+                  <TextField
+                    value={form.nameA}
+                    onChangeText={(nameA) => update({ nameA })}
+                    placeholder="Prénom ou initiales"
+                    maxLength={16}
+                  />
+                  <TextField
+                    value={form.nameB}
+                    onChangeText={(nameB) => update({ nameB })}
+                    placeholder="Prénom ou initiales"
+                    maxLength={16}
+                  />
+                </View>
+              </Field>
+              <Field label="Premier serveur">
+                <Choice
+                  options={[
+                    { value: 'A', label: form.nameA || 'Joueur A' },
+                    { value: 'B', label: form.nameB || 'Joueur B' },
+                  ]}
+                  value={form.firstServer}
+                  onChange={(firstServer) => update({ firstServer })}
+                />
+              </Field>
+              <Text style={styles.hint}>
+                Prénoms ou initiales uniquement. Rien n&apos;est enregistré après le match.
+              </Text>
+            </View>
+          )}
+        </Animated.View>
       </ScrollView>
 
       <View style={styles.footer}>
@@ -189,7 +199,7 @@ export function CreateSessionScreen() {
           <Button
             label={last ? (creating ? '…' : 'Créer') : 'Suivant'}
             disabled={creating || blocked}
-            onPress={last ? () => void create() : () => setStep(step + 1)}
+            onPress={last ? () => void create() : () => goTo(step + 1)}
             style={styles.nextButton}
           />
         </View>
@@ -250,13 +260,17 @@ function Choice<T extends string | boolean>({
   );
 }
 
-/** Where we are: the current step is a lemon bar, the steps done are brighter than the ones to come */
+/**
+ * Where we are: the current step is a lemon bar, the steps done are brighter than the ones to come.
+ * The bar stretches to the next step instead of jumping
+ */
 function Steps({ count, current }: { count: number; current: number }) {
   return (
     <View style={styles.steps}>
       {Array.from({ length: count }, (_, i) => (
-        <View
+        <Animated.View
           key={i}
+          layout={resize}
           style={[styles.dot, i < current && styles.dotDone, i === current && styles.dotCurrent]}
         />
       ))}
