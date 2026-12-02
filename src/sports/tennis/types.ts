@@ -9,6 +9,9 @@ export interface Player {
 
 export interface Side {
   id: SideId;
+  /** The team's name in doubles (« Équipe A »); in singles the player's name says it */
+  name?: string;
+  /** In serving order: in doubles, the first is the one who serves first for the team */
   players: Player[];
 }
 
@@ -36,6 +39,12 @@ export interface MatchConfig {
 export interface MatchState {
   config: MatchConfig;
   server: SideId;
+  /**
+   * For each side, which of its players serves its next service game (its current one while it
+   * serves): an index in `players`. Always 0 in singles. In doubles the four serve in turn, A1,
+   * B1, A2, B2, and in a tie-break each serves two points in that same order
+   */
+  servers: Record<SideId, number>;
   points: Record<SideId, Point>;
   games: Record<SideId, number>;
   sets: Record<SideId, number>;

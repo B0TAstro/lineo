@@ -21,6 +21,7 @@ const FINALIZE_TIMEOUT_MS = 5000;
 
 type ActiveSegment = {
   startedAt?: number;
+  fps: number | undefined;
   started: Promise<void>;
   finished: Promise<void>;
 };
@@ -163,6 +164,7 @@ export class SegmentRecorder implements VideoRecorder {
     let markStarted!: () => void;
     let markFinished!: () => void;
     const segment: ActiveSegment = {
+      fps: this.events.fps(),
       started: new Promise((resolve) => (markStarted = resolve)),
       finished: new Promise((resolve) => (markFinished = resolve)),
     };
@@ -180,6 +182,7 @@ export class SegmentRecorder implements VideoRecorder {
           endedAt,
           durationS: recorder.recordedDuration,
           sizeBytes: fileSize(path),
+          ...(segment.fps !== undefined && { fps: segment.fps }),
         });
       }
       markFinished();

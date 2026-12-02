@@ -4,6 +4,7 @@ import { bytesToUtf8, concatBytes, utf8ToBytes } from '@noble/ciphers/utils.js';
 import { fromBase64Url, toBase64Url } from '@/shared/lib/base64url';
 
 import type { Codec } from './codec';
+import { PROTOCOL_VERSION } from './messages';
 
 /** Session key: 32 random bytes, carried by the QR code only, never sent over the radio. */
 export const KEY_BYTES = 32;
@@ -12,9 +13,14 @@ const TAG_BYTES = 16;
 
 /** Who sealed a message. Signed with it, so a message cannot be sent back to the side that wrote it. */
 export type Side = 'host' | 'guest';
+/**
+ * Signed with every message too: the protocol version. A phone of another version (a guest that
+ * typed the phrase, which carries no version unlike the QR code) opens none of this session's
+ * messages, and none of its messages are opened: it cannot count another match from the same log
+ */
 const SIDE_BYTES: Record<Side, Uint8Array> = {
-  host: utf8ToBytes('host'),
-  guest: utf8ToBytes('guest'),
+  host: utf8ToBytes(`host:v${PROTOCOL_VERSION}`),
+  guest: utf8ToBytes(`guest:v${PROTOCOL_VERSION}`),
 };
 
 /**

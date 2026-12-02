@@ -10,6 +10,8 @@ export function createMatch(config: MatchConfig, firstServer: SideId): MatchStat
     points: { [config.sides[0].id]: 0, [config.sides[1].id]: 0 },
     games: { [config.sides[0].id]: 0, [config.sides[1].id]: 0 },
     sets: { [config.sides[0].id]: 0, [config.sides[1].id]: 0 },
+    // Each side's players are in serving order: the first serves first for it
+    servers: { [config.sides[0].id]: 0, [config.sides[1].id]: 0 },
     endsSwapped: false,
   };
 }
@@ -17,6 +19,50 @@ export function createMatch(config: MatchConfig, firstServer: SideId): MatchStat
 function opponent(state: MatchState, side: SideId): SideId {
   const [a, b] = state.config.sides;
   return side === a.id ? b.id : a.id;
+}
+
+const playerCount = (state: MatchState, side: SideId) =>
+  state.config.sides.find((s) => s.id === side)?.players.length ?? 1;
+
+/** `by` turns further in a rotation of `count` players */
+const turned = (index: number, by: number, count: number) => (count > 1 ? (index + by) % count : 0);
+
+/** Points played in a tie-break so far */
+const tieBreakPlayed = (tieBreak: TieBreak) =>
+  Object.values(tieBreak.points).reduce((sum, n) => sum + n, 0);
+
+/**
+ * Who serves next for each side once a game is over. After a service game, the next player of
+ * the side that served (in doubles A1, B1, A2, B2: a side's two players take turns). After a
+ * tie-break, each side moves on by the turns it served in it: the rotation goes on in the next set
+ */
+function serversAfter(state: MatchState): Record<SideId, number> {
+  const { servers, tieBreak } = state;
+  if (tieBreak === undefined) {
+    const side = state.server;
+    return { ...servers, [side]: turned(servers[side] ?? 0, 1, playerCount(state, side)) };
+  }
+  // Turns of service: the first point alone, then two points each, the starter first
+  const turns = Math.floor(tieBreakPlayed(tieBreak) / 2) + 1;
+  const starter = tieBreak.starter;
+  const other = opponent(state, starter);
+  return {
+    ...servers,
+    [starter]: turned(servers[starter] ?? 0, Math.ceil(turns / 2), playerCount(state, starter)),
+    [other]: turned(servers[other] ?? 0, Math.floor(turns / 2), playerCount(state, other)),
+  };
+}
+
+/**
+ * Which player serves the point being played: an index in the serving side's `players`. In a
+ * tie-break the turn of service moves every two points, through the same rotation as the games
+ */
+export function servingPlayer(state: MatchState): number {
+  const side = state.server;
+  const index = state.servers[side] ?? 0;
+  if (state.tieBreak === undefined) return turned(index, 0, playerCount(state, side));
+  const turn = Math.floor((tieBreakPlayed(state.tieBreak) + 1) / 2);
+  return turned(index, Math.floor(turn / 2), playerCount(state, side));
 }
 
 /**
@@ -36,9 +82,10 @@ function afterGame(state: MatchState, winner: SideId): MatchState {
     (won >= gamesToWinSet && (won - lost >= 2 || state.tieBreak !== undefined));
 
   const nextServer = opponent(state, state.tieBreak?.starter ?? state.server);
+  const servers = serversAfter(state);
   const { tieBreak: _over, ...carried } = state;
   const endsSwapped = (won + lost) % 2 === 1 ? !state.endsSwapped : state.endsSwapped;
-  const base = { ...carried, server: nextServer, endsSwapped };
+  const base = { ...carried, server: nextServer, servers, endsSwapped };
 
   if (!setWon) {
     const inTieBreak = games[winner] === tieBreakAt && games[loser] === tieBreakAt;

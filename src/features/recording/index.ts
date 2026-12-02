@@ -6,3 +6,4 @@ export { useClipRecorder } from './useClipRecorder';
 export { useClipsFromLog } from './useClipsFromLog';
 export type { CameraFrame, MatchCamera } from './useMatchCamera';
 export { useMatchCamera } from './useMatchCamera';
+export { askCapturePermissions } from './native/capturePermissions';

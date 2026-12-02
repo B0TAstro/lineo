@@ -23,6 +23,7 @@ import { buildTimeline, locate, type Segment } from '@/features/recording';
 import { stopBeforePeak, useSoundPeaks } from '@/features/sound-peaks';
 import { toUri } from '@/shared/native/files';
 import { Fade } from '@/shared/ui/Fade';
+import { fadeIn } from '@/shared/ui/motion';
 import { colors, fonts } from '@/shared/ui/theme';
 import { ZoomableView } from '@/shared/ui/ZoomableView';
 import { formatOf, type Terrain } from '@/sports/tennis';
@@ -139,7 +140,11 @@ export function ClipPlayer({
     seekTo(t);
   };
 
-  const stepFrame = (direction: 1 | -1) => pauseAt(timeRef.current + direction / fps);
+  // One frame of the file on screen: a match's files are not all filmed at the same rate (30 i/s
+  // once the phone got hot)
+  const fpsAt = (t: number) => timeline.segments[locate(timeline, t).index]?.fps ?? fps;
+  const stepFrame = (direction: 1 | -1) =>
+    pauseAt(timeRef.current + direction / fpsAt(timeRef.current));
 
   /**
    * Pauses on the next (or previous) moment worth a look: just before a loud sound (a hit, a
@@ -155,7 +160,7 @@ export function ClipPlayer({
   };
 
   const togglePlay = () => {
-    if (!playing && timeRef.current >= timeline.totalS - 1 / fps) seekTo(0);
+    if (!playing && timeRef.current >= timeline.totalS - 1 / fpsAt(timeline.totalS)) seekTo(0);
     setPlaying((p) => !p);
   };
 
@@ -217,9 +222,11 @@ export function ClipPlayer({
     />
   );
   const panel = panelShown ? (
-    <SafeAreaView style={styles.panel} edges={['top', 'bottom', 'right']}>
-      {renderPanel(() => setPanelOpen(false))}
-    </SafeAreaView>
+    <Animated.View entering={fadeIn} style={styles.panelBox}>
+      <SafeAreaView style={styles.panel} edges={['top', 'bottom', 'right']}>
+        {renderPanel(() => setPanelOpen(false))}
+      </SafeAreaView>
+    </Animated.View>
   ) : null;
 
   if (timeline.segments.length === 0) {
@@ -260,7 +267,8 @@ export function ClipPlayer({
               onLoad={(e) => {
                 if (index !== initial.index) return;
                 // Already on the right frame: no seek, so no onSeek event to wait for
-                if (initial.localS < 1 / fps) onInitialSeekDone();
+                if (initial.localS < 1 / (timeline.segments[index]?.fps ?? fps))
+                  onInitialSeekDone();
                 else videoRefs.current[index]?.seek(initial.localS, 0);
               }}
               onSeek={() => {
@@ -426,7 +434,8 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', gap: 8 },
   bottomRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   time: { fontFamily: fonts.light, fontSize: 13, color: 'rgba(255,255,255,0.8)' },
-  panel: { width: 220, backgroundColor: colors.card },
+  panelBox: { width: 220 },
+  panel: { flex: 1, backgroundColor: colors.card },
   emptyTop: { paddingRight: 24 },
   emptyText: {
     fontFamily: fonts.light,

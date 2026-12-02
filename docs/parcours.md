@@ -1,42 +1,47 @@
 # Parcours
 
-Le parcours **cible (v1.0)**, écran par écran. Pas encore construits : l'écran 3 (connexion et placement : on arrive directement sur le match), l'écran 6 (corriger le score : « Annuler le point » en tient lieu) et l'écran 7 (fin de match). Le détail de chaque écran est dans [`design.md`](design.md).
+Le parcours de la **v1.0**, écran par écran, tel qu'il est construit. En pointillé : ce qui n'est pas construit (l'écran de connexion et placement : on arrive directement sur le match, et la correction du score plus loin en arrière : le − en tient lieu). Le détail de chaque écran est dans [`design.md`](design.md).
 
-Image pour les slides : [`images/parcours.png`](images/parcours.png) (`npm run docs:images` la regénère depuis ce fichier).
+Image pour les slides : [`images/parcours.png`](images/parcours.png) (`npm run docs:images -- parcours` la regénère depuis ce fichier).
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'Helvetica, Arial','fontSize':'15px','primaryColor':'#FFFFFF','primaryTextColor':'#0A0A0A','primaryBorderColor':'#0A0A0A','lineColor':'#0A0A0A'}}}%%
 flowchart TB
-  E1["<b>ÉCRAN 1 · Accueil</b><br/>━━━━━━━━━━━━<br/>[ Créer une session ]<br/>[ Rejoindre une session ]"]
+  E0["<b>ÉCRAN 0 · Premier lancement</b> (une fois par téléphone)<br/>━━━━━━━━━━━━<br/>Filmé et lu sur ce téléphone, jamais envoyé<br/>Vidéos supprimées en fin de match<br/>Prénoms seulement<br/>[ Nous sommes d'accord ] → caméra, puis micro"]
 
-  E2A["<b>ÉCRAN 2a · Créer</b><br/>━━━━━━━━━━━━<br/>Simple / Double<br/>Noms des joueurs<br/>Format du match<br/>[ Créer ]"]
-  E2B["<b>ÉCRAN 2b · Rejoindre</b><br/>━━━━━━━━━━━━<br/>Caméra ouverte<br/>Scanner le QR code<br/>du téléphone hôte"]
+  E1["<b>ÉCRAN 1 · Accueil</b><br/>━━━━━━━━━━━━<br/>Posez votre téléphone · Jouez · Un doute ? VAR<br/>[ Créer une session ]<br/>[ Rejoindre une session ]<br/>⚙️ Paramètres"]
 
-  E3["<b>ÉCRAN 3 · Connexion et placement</b><br/>━━━━━━━━━━━━<br/>Hôte : affiche le QR code<br/>Téléphones connectés : 0, 1, 2… (Bluetooth ou Wi-Fi)<br/>Accord des joueurs (vidéo locale, supprimée en fin de match)<br/>Aperçu caméra : poser le téléphone au fond du court<br/>Lignes du court détectées ✓ (sinon : toucher les 4 coins)<br/>[ Commencer le match ] · possible seul, sans attendre d'invité<br/><i>d'autres téléphones peuvent rejoindre à tout moment</i>"]
+  E2A["<b>ÉCRAN 2a · Créer</b> (3 étapes, tout pré-rempli)<br/>━━━━━━━━━━━━<br/>1 · Simple ou double · 3 ou 5 sets<br/>super tie-break · avantage ou point décisif<br/>2 · Intérieur ou extérieur · surface<br/>3 · Les joueurs, ou les deux équipes<br/>et le premier serveur de chacune<br/>[ Créer ]"]
+  E2B["<b>ÉCRAN 2b · Rejoindre</b><br/>━━━━━━━━━━━━<br/>Scanner le QR code de l'hôte<br/>ou taper sa phrase de session"]
 
-  E4["<b>ÉCRAN 4 · Score</b> (pendant tout le match)<br/>━━━━━━━━━━━━<br/>LÉA • 30<br/>TOM    15<br/>Set 1 · 4/3<br/><i>identique sur tous les téléphones (1 à N)</i><br/>━━━━━━━━━━━━<br/>[ VAR ]   [ Contester score ]"]
+  E3["<b>ÉCRAN 3 · Connexion et placement</b><br/><i>pas construit</i><br/>━━━━━━━━━━━━<br/>on arrive directement sur le match ;<br/>le QR code s'ouvre depuis le match"]
 
-  E5["<b>ÉCRAN 5 · Replay</b><br/>s'ouvre sur TOUS les téléphones de la session<br/>━━━━━━━━━━━━<br/>Chacun montre le point joué<br/>depuis son propre point de vue<br/>(après v1.0 : « voir un autre angle » si Wi-Fi)<br/>Ralenti · image par image · zoom<br/>v0.9 : rebonds marqués, suggestion chiffrée<br/>(« 80 % sûr que la balle est sortie »), jamais tranchée<br/>━━━━━━━━━━━━<br/>[ Point Léa ] [ Point Tom ] [ Point rejoué ]<br/>validé par les deux camps<br/>ou ← Retour au score sans changement"]
+  E4["<b>ÉCRAN 4 · Score</b> (pendant tout le match, en paysage)<br/>━━━━━━━━━━━━<br/>− JOUEUR A + &nbsp;&nbsp; 30 &nbsp;&nbsp; 4 · 3 &nbsp;&nbsp; 15 &nbsp;&nbsp; − JOUEUR B +<br/>pastille sur le joueur qui sert<br/><i>identique sur tous les téléphones (1 à N)</i><br/>━━━━━━━━━━━━<br/>[ VAR ] · Pause · Terminer<br/>rail : Infos · QR · caméra · voix"]
 
-  E6["<b>ÉCRAN 6 · Corriger le score</b><br/>━━━━━━━━━━━━<br/>Derniers points joués<br/>Proposer le bon score<br/>L'autre camp valide"]
+  INFO["<b>Infos</b> (panneau du match)<br/>━━━━━━━━━━━━<br/>Aperçu caméra et lignes du court<br/>Calibrer (4 coins, loupe)<br/>Liens Bluetooth et Wi-Fi · cadence"]
 
-  VOIX(["🎙️ <b>Annonce du serveur</b><br/>« trente quinze »<br/>━━━━━━━━━━━━<br/>Vosk sur chaque téléphone :<br/>voix → texte → score candidat<br/>L'hôte garde une seule version<br/>et l'envoie à tous"])
-  TAP(["👆 <b>v0.1 : tap</b><br/>le gagnant touche sa ligne,<br/>l'autre camp valide"])
+  E5["<b>ÉCRAN 5 · Replay</b><br/>s'ouvre sur TOUS les téléphones de la session<br/>━━━━━━━━━━━━<br/>Chacun montre ses propres clips, son angle<br/>Ralenti · image par image · zoom · sons marqués<br/>Tracking : balle, lignes, rebonds probables<br/>Lecture assistée : « 70 % dehors · ± 9 cm »<br/>━━━━━━━━━━━━<br/>[ Point Joueur A ] [ Point Joueur B ] [ Point rejoué ] → Valider<br/>ou ← Retour au score sans changement"]
 
-  E7["<b>ÉCRAN 7 · Fin de match</b><br/>━━━━━━━━━━━━<br/>Score final<br/>« Les vidéos ont été supprimées »<br/>[ Terminer ]"]
+  E6["<b>ÉCRAN 6 · Corriger plus loin</b><br/><i>pas construit</i><br/>━━━━━━━━━━━━<br/>le − retire le dernier point"]
 
-  VOIX -- "v0.3 : score mis à jour<br/>sur tous les écrans" --> E4
+  VOIX(["🎙️ <b>Annonce du serveur</b><br/>« trente quinze »<br/>━━━━━━━━━━━━<br/>Vosk sur chaque téléphone :<br/>voix → texte → point<br/>L'hôte garde une seule version<br/>et l'envoie à tous"])
+  TAP(["👆 <b>+ ou − tapé</b><br/>compté tout de suite,<br/>listé en fin de match"])
+
+  E7["<b>ÉCRAN 7 · Fin de match</b><br/>━━━━━━━━━━━━<br/>Vainqueur · score de chaque set<br/>Points revus au VAR · points à la main<br/>✓ Vidéos supprimées<br/>[ Terminer ]"]
+
+  E0 --> E1
+  VOIX -- "score mis à jour<br/>sur tous les écrans" --> E4
   TAP -- "score mis à jour<br/>sur tous les écrans" --> E4
   E1 -- "Créer" --> E2A
   E1 -- "Rejoindre" --> E2B
-  E2A --> E3
-  E2B -- "QR scanné" --> E3
-  E3 --> E4
+  E2A --> E4
+  E2B -- "QR scanné ou phrase tapée" --> E4
+  E3 -.- E4
+  E4 <--> INFO
   E4 -- "VAR (depuis n'importe quel téléphone)" --> E5
-  E4 -- "Contester score : erreur de score" --> E6
-  E5 -. "résultat décidé par les joueurs,<br/>validé par les 2 camps" .-> E4
+  E5 -. "résultat choisi par les joueurs" .-> E4
   E5 -. "Retour au score<br/>sans changement" .-> E4
-  E6 -. "validé par les 2 camps" .-> E4
+  E6 -.- E4
   E4 -- "Balle de match jouée" --> E7
   E7 --> E1
 
@@ -44,10 +49,12 @@ flowchart TB
   classDef match fill:#0A0A0A,stroke:#D4F53C,stroke-width:3px,color:#FFFFFF
   classDef var fill:#D4F53C,stroke:#0A0A0A,color:#0A0A0A
   classDef std fill:#FFFFFF,stroke:#0A0A0A,color:#0A0A0A
-  class E1 home
-  class E4 match
-  class E5,E6 var
-  class E2A,E2B,E3,E7 std
+  classDef later fill:#FFFFFF,stroke:#9AA39E,stroke-width:2px,stroke-dasharray:5 4,color:#6B716D
   classDef input fill:#EEF0EC,stroke:#161816,stroke-width:2px,color:#0A0A0A
+  class E0,E1 home
+  class E4 match
+  class E5 var
+  class E2A,E2B,E7,INFO std
+  class E3,E6 later
   class VOIX,TAP input
 ```

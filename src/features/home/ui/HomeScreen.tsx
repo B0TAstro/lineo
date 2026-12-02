@@ -1,12 +1,17 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useSettings } from '@/features/settings';
 import { Button } from '@/shared/ui/Button';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { IconButton } from '@/shared/ui/IconButton';
 import { Logo } from '@/shared/ui/Logo';
+import { rise } from '@/shared/ui/motion';
 import { colors, fonts, radiusCard, space, type } from '@/shared/ui/theme';
+
+import { WelcomeScreen } from './WelcomeScreen';
 
 /** How the app is used, in three steps: the last one, VAR, is the accent */
 const TIPS: { icon: IconName; title: string; text: string; accent?: boolean }[] = [
@@ -24,8 +29,10 @@ const TIPS: { icon: IconName; title: string; text: string; accent?: boolean }[] 
   },
 ];
 
-/** The first screen: create a session, or join one with its QR code */
+/** The first screen: create a session, or join one with its QR code. First launch: the agreement */
 export function HomeScreen() {
+  const { accepted } = useSettings();
+  if (!accepted) return <WelcomeScreen />;
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
@@ -36,15 +43,24 @@ export function HomeScreen() {
           onPress={() => router.push('/settings')}
         />
       </View>
-      <View style={styles.header} accessibilityRole="header" accessibilityLabel="Lineo">
+      <Animated.View
+        entering={rise(0)}
+        style={styles.header}
+        accessibilityRole="header"
+        accessibilityLabel="Lineo"
+      >
         <Logo height={110} />
         <Text style={styles.tagline}>la ligne a toujours raison.</Text>
-      </View>
+      </Animated.View>
 
       <View style={styles.spaceAbove} />
       <View style={styles.card}>
         {TIPS.map((tip, i) => (
-          <View key={tip.icon} style={[styles.tip, i < TIPS.length - 1 && styles.tipLine]}>
+          <Animated.View
+            key={tip.icon}
+            entering={rise(i + 1)}
+            style={[styles.tip, i < TIPS.length - 1 && styles.tipLine]}
+          >
             <View style={[styles.tipIcon, tip.accent && styles.tipIconAccent]}>
               <Icon name={tip.icon} color={tip.accent ? colors.onAccent : colors.text} />
             </View>
@@ -52,19 +68,19 @@ export function HomeScreen() {
               <Text style={styles.tipTitle}>{tip.title}</Text>
               <Text style={styles.tipBody}>{tip.text}</Text>
             </View>
-          </View>
+          </Animated.View>
         ))}
       </View>
       <View style={styles.spaceBelow} />
 
-      <View style={styles.actions}>
+      <Animated.View entering={rise(TIPS.length + 1)} style={styles.actions}>
         <Button label="Créer une session" onPress={() => router.push('/create')} />
         <Button
           label="Rejoindre une session"
           variant="secondary"
           onPress={() => router.push('/join')}
         />
-      </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }

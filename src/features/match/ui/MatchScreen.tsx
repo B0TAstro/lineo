@@ -1,7 +1,8 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -11,6 +12,13 @@ import {
   usePointTracks,
 } from '@/features/ball-tracking';
 import { type Calibration, useCourtCalibration, useCourtFinder } from '@/features/court';
+import {
+  freeStorageMB,
+  healthWarning,
+  isHot,
+  missingStorageMB,
+  useDeviceHealth,
+} from '@/features/device';
 import { useClipRecorder, useClipsFromLog, useMatchCamera } from '@/features/recording';
 import { outcomeEvents, ReplayScreen, useVarReplay, varSummary } from '@/features/replay';
 import { type PointControls, ScoreDisplay } from '@/features/score';
@@ -22,6 +30,7 @@ import { useAppActive } from '@/shared/native/useAppActive';
 import { Button } from '@/shared/ui/Button';
 import { IconButton } from '@/shared/ui/IconButton';
 import { MessageScreen } from '@/shared/ui/MessageScreen';
+import { dropIn, dropOut, fadeIn, fadeOut } from '@/shared/ui/motion';
 import { colors, fonts, space } from '@/shared/ui/theme';
 import {
   roleLabel,
@@ -38,6 +47,7 @@ import { MatchInfo } from './MatchInfo';
 import { StatusPill } from './StatusPill';
 import { handPoints } from '../logic/handPoints';
 import { MatchClock } from '../logic/MatchClock';
+import { useMatchFeedback } from '../useMatchFeedback';
 
 export function MatchScreen({ session }: { session: MatchSession }) {
   const { view, dispatch, log } = session;
@@ -69,6 +79,22 @@ export function MatchScreen({ session }: { session: MatchSession }) {
   const [showSettings, setShowSettings] = useState(false);
   // On this phone only: each phone films for itself, a pause is not an event of the match
   const [paused, setPaused] = useState(false);
+  // The phone itself: heat and battery, read every few seconds
+  const health = useDeviceHealth();
+  // Hot: 30 frames per second from the next point, never in the middle of one (the camera would
+  // start over). It does not go back up: a phone that has been hot heats again fast
+  // Once lowered, it stays: a point taken back (−) must not bring 60 back in the point replayed
+  const [hotAtPoint, setHotAtPoint] = useState<number>();
+  const [fpsLowered, setFpsLowered] = useState(false);
+  if (isHot(health) && hotAtPoint === undefined) setHotAtPoint(view.points.length);
+  if (!fpsLowered && hotAtPoint !== undefined && view.points.length > hotAtPoint) {
+    setFpsLowered(true);
+  }
+  const filmFps = fpsLowered ? 30 : settings.fps;
+  // Room on the phone for the points kept: checked when the match opens, again on « Réessayer »
+  const [missingMB, setMissingMB] = useState(() =>
+    missingStorageMB(freeStorageMB(), settings.savedPoints),
+  );
 
   // Recording pauses during the replay, to spare the phone (heat, battery), in the background,
   // where the OS stops the camera, and while the players pause the match (and the voice with it)
@@ -78,6 +104,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
     camera.videoOutput,
     camera.running && cameraActive,
     settings.savedPoints,
+    camera.selectedFps,
   );
   useClipsFromLog(log, setup, clips);
   // The court the finder placed, kept to tell it apart from one placed by hand: Infos says it once
@@ -130,6 +157,12 @@ export function MatchScreen({ session }: { session: MatchSession }) {
     };
   }, [matchOver, clock, clips]);
   const link = linkStatus(session);
+  useMatchFeedback({
+    points: view.points.length,
+    varOpen: view.varOpen,
+    linkLost: link.state === 'lost',
+  });
+  const warning = healthWarning(health);
 
   const leave = () =>
     Alert.alert('Quitter le match ?', 'Les vidéos seront supprimées de ce téléphone.', [
@@ -142,7 +175,6 @@ export function MatchScreen({ session }: { session: MatchSession }) {
       <MatchEndScreen
         state={state}
         sets={sets}
-        teams={session.form.teams}
         vars={vars}
         handPoints={handPoints(setup, log)}
         videosGone={videosGone}
@@ -151,13 +183,31 @@ export function MatchScreen({ session }: { session: MatchSession }) {
     );
   }
 
+  if (missingMB !== undefined) {
+    return (
+      <MessageScreen
+        message={`Il manque ${missingMB} Mo pour filmer ce match.`}
+        hint="Libérez de la place sur le téléphone (photos, vidéos, apps), puis réessayez."
+      >
+        <Button
+          label="Réessayer"
+          onPress={() => setMissingMB(missingStorageMB(freeStorageMB(), settings.savedPoints))}
+        />
+        <Button label="Quitter" variant="secondary" onPress={() => router.replace('/')} />
+      </MessageScreen>
+    );
+  }
   if (!camera.permission.granted) {
     return (
       <MessageScreen
         message="Lineo a besoin de la caméra pour filmer les points."
         {...(!camera.permission.canAsk && { hint: 'Autorisez-la dans Réglages › Lineo.' })}
       >
-        {camera.permission.canAsk && <Button label="Autoriser" onPress={camera.permission.ask} />}
+        {camera.permission.canAsk ? (
+          <Button label="Autoriser" onPress={camera.permission.ask} />
+        ) : (
+          <Button label="Ouvrir les Réglages" onPress={() => void Linking.openSettings()} />
+        )}
       </MessageScreen>
     );
   }
@@ -220,6 +270,17 @@ export function MatchScreen({ session }: { session: MatchSession }) {
                 {heard}
               </Text>
             )}
+            {warning !== undefined && (
+              <Animated.Text
+                key={warning}
+                entering={dropIn}
+                exiting={dropOut}
+                style={styles.warning}
+                numberOfLines={1}
+              >
+                {warning}
+              </Animated.Text>
+            )}
             <StatusPill recording={stats.recording} link={link} />
             {/* The match keeps the settings it started with: changes are for the next one */}
             <IconButton
@@ -230,12 +291,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
             />
           </View>
           <View style={styles.board}>
-            <ScoreDisplay
-              state={state}
-              sets={sets}
-              teams={session.form.teams}
-              controls={controls}
-            />
+            <ScoreDisplay state={state} sets={sets} controls={controls} />
           </View>
           <MatchControls
             view={view}
@@ -260,7 +316,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
         voiceOn={voiceOn}
         onToggleVoice={() => setVoiceOn(!voiceOn)}
         stats={stats}
-        targetFps={settings.fps}
+        targetFps={filmFps}
         savedPoints={settings.savedPoints}
         court={{
           calibration: court.calibration,
@@ -293,43 +349,53 @@ export function MatchScreen({ session }: { session: MatchSession }) {
       />
 
       {showSettings && (
-        <View style={StyleSheet.absoluteFill}>
+        <Animated.View
+          entering={fadeIn}
+          exiting={fadeOut}
+          style={StyleSheet.absoluteFill}
+          accessibilityViewIsModal
+        >
           <SettingsScreen duringMatch onClose={() => setShowSettings(false)} />
-        </View>
+        </Animated.View>
       )}
 
       {showQr && (
-        <InviteOverlay
-          sessionId={session.sessionId}
-          sessionKey={session.key}
-          wifi={session.role === 'host' ? session.wifi : []}
-          phrase={session.role === 'host' ? session.phrase : undefined}
-          phones={session.role === 'host' ? session.guests + 1 : 1}
-          link={link.state}
-          onClose={() => setShowQr(false)}
-        />
+        <Animated.View entering={fadeIn} exiting={fadeOut} style={StyleSheet.absoluteFill}>
+          <InviteOverlay
+            sessionId={session.sessionId}
+            sessionKey={session.key}
+            wifi={session.role === 'host' ? session.wifi : []}
+            phrase={session.role === 'host' ? session.phrase : undefined}
+            phones={session.role === 'host' ? session.guests + 1 : 1}
+            link={link.state}
+            onClose={() => setShowQr(false)}
+          />
+        </Animated.View>
       )}
 
+      {/* The replay fades in over the score on every phone, and fades out back to it */}
       {replay && (
-        <ReplayScreen
-          clips={replay.clips}
-          initialIndex={replay.initialIndex}
-          fps={camera.selectedFps ?? settings.fps}
-          assistedReading={settings.assistedReading}
-          trackingShowsCourt={settings.tracking === 'ball-court'}
-          replayStart={settings.replayStart}
-          terrain={terrain}
-          tracks={pointTracks}
-          courtLines={court.geometry}
-          calibration={court.calibration}
-          sides={[
-            { id: a.id, name: sideName(state, a.id), role: roleLabel(state, a.id) },
-            { id: b.id, name: sideName(state, b.id), role: roleLabel(state, b.id) },
-          ]}
-          // The players decided: the outcome goes to the log, then every phone goes back to the score
-          onOutcome={(outcome) => outcomeEvents(view, outcome).forEach(dispatch)}
-          onClose={() => dispatch({ type: 'var-closed' })}
-        />
+        <Animated.View entering={fadeIn} exiting={fadeOut} style={StyleSheet.absoluteFill}>
+          <ReplayScreen
+            clips={replay.clips}
+            initialIndex={replay.initialIndex}
+            fps={camera.selectedFps ?? settings.fps}
+            assistedReading={settings.assistedReading}
+            trackingShowsCourt={settings.tracking === 'ball-court'}
+            replayStart={settings.replayStart}
+            terrain={terrain}
+            tracks={pointTracks}
+            courtLines={court.geometry}
+            calibration={court.calibration}
+            sides={[
+              { id: a.id, name: sideName(state, a.id), role: roleLabel(state, a.id) },
+              { id: b.id, name: sideName(state, b.id), role: roleLabel(state, b.id) },
+            ]}
+            // The players decided: the outcome goes to the log, then every phone goes back to the score
+            onOutcome={(outcome) => outcomeEvents(view, outcome).forEach(dispatch)}
+            onClose={() => dispatch({ type: 'var-closed' })}
+          />
+        </Animated.View>
       )}
     </View>
   );
@@ -349,4 +415,5 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: space.s },
   board: { flex: 1, justifyContent: 'center' },
   heard: { flex: 1, fontFamily: fonts.light, fontSize: 15, color: colors.textSoft },
+  warning: { fontFamily: fonts.medium, fontSize: 14, color: colors.warning },
 });

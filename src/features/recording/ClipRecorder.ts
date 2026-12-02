@@ -42,6 +42,8 @@ export class ClipRecorder {
   readonly lastFile = new Store<{ segment: Segment | undefined }>({ segment: undefined });
   private chain: Promise<unknown> = Promise.resolve();
   private trimTimer: ReturnType<typeof setInterval> | undefined;
+  /** The camera's frame rate, stamped on every file that starts */
+  private fps: number | undefined;
 
   constructor({ createRecorder, deleteFile, maxSaved = MAX_SAVED_POINTS }: ClipRecorderDeps) {
     this.buffer = new ClipBuffer(maxSaved);
@@ -52,8 +54,14 @@ export class ClipRecorder {
         this.delete(this.buffer.addSegment(segment));
       },
       onChange: () => this.refresh(),
+      fps: () => this.fps,
     });
     this.stats = new Store(this.readStats());
+  }
+
+  /** The camera now films at this rate: the next file is stamped with it */
+  setFps(fps: number | undefined) {
+    this.fps = fps;
   }
 
   start() {

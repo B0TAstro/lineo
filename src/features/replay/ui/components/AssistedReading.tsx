@@ -1,8 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import Svg, { Circle, Rect } from 'react-native-svg';
 
 import type { AssistedReading as Reading, BoundaryLine } from '@/features/court';
 import { Icon } from '@/shared/ui/Icon';
+import { fadeIn, resize } from '@/shared/ui/motion';
 import { colors, fonts } from '@/shared/ui/theme';
 
 /** Between 40 and 60 %, the reading says it cannot tell (design.md §5.7) */
@@ -46,22 +48,32 @@ export function AssistedReading({
 }) {
   if (pending) {
     return (
-      <View style={styles.pill} accessibilityLabel="Lecture assistée en cours">
+      <Animated.View
+        entering={fadeIn}
+        layout={resize}
+        style={styles.pill}
+        accessibilityLabel="Lecture assistée en cours"
+      >
         <Icon name="sparkle" size={16} color={colors.accent} />
         <Text style={styles.pillText}>Lecture assistée en cours…</Text>
-      </View>
+      </Animated.View>
     );
   }
 
   // Nothing to read here: why, in a pill, never an empty card
   if (!reading) {
     return (
-      <View style={styles.pill} accessibilityLabel={`Lecture assistée : ${missing}`}>
+      <Animated.View
+        entering={fadeIn}
+        layout={resize}
+        style={styles.pill}
+        accessibilityLabel={`Lecture assistée : ${missing}`}
+      >
         <Icon name="sparkle" size={16} color={colors.accent} />
         <Text style={styles.pillText} numberOfLines={2}>
           {missing}
         </Text>
-      </View>
+      </Animated.View>
     );
   }
 
@@ -70,23 +82,25 @@ export function AssistedReading({
 
   if (!open) {
     return (
-      <Pressable
-        onPress={onOpen}
-        accessibilityRole="button"
-        accessibilityLabel="Ouvrir la lecture assistée"
-        style={styles.pill}
-      >
-        <Icon name="sparkle" size={16} color={colors.accent} />
-        <Text style={styles.pillText}>
-          {headline} {word}
-        </Text>
-        <Icon name="chevronRight" size={16} />
-      </Pressable>
+      <Animated.View entering={fadeIn} layout={resize}>
+        <Pressable
+          onPress={onOpen}
+          accessibilityRole="button"
+          accessibilityLabel="Ouvrir la lecture assistée"
+          style={styles.pill}
+        >
+          <Icon name="sparkle" size={16} color={colors.accent} />
+          <Text style={styles.pillText}>
+            {headline} {word}
+          </Text>
+          <Icon name="chevronRight" size={16} />
+        </Pressable>
+      </Animated.View>
     );
   }
 
   return (
-    <View style={styles.card}>
+    <Animated.View entering={fadeIn} layout={resize} style={styles.card}>
       <View style={styles.head}>
         <Icon name="sparkle" size={16} color={colors.accent} />
         <Text style={styles.section}>Lecture assistée</Text>
@@ -119,7 +133,7 @@ export function AssistedReading({
       <Figure label="Rebond" value={distance(reading.outBy)} />
       <Figure label="Ligne" value={LINE[reading.line]} />
       <Figure label="Marge d’erreur" value={`± ${Math.max(1, Math.round(reading.margin))} cm`} />
-    </View>
+    </Animated.View>
   );
 }
 

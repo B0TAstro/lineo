@@ -15,6 +15,8 @@ export function useClipRecorder(
   recording: boolean,
   /** Read once: the buffer keeps its size for the whole match */
   maxSaved: number,
+  /** The frame rate the camera films at, stamped on each file */
+  fps: number | undefined,
 ) {
   const clips = useMemo(
     () =>
@@ -27,6 +29,8 @@ export function useClipRecorder(
   );
   const stats = useSyncExternalStore(clips.stats.subscribe, clips.stats.get);
   const { segment: lastFile } = useSyncExternalStore(clips.lastFile.subscribe, clips.lastFile.get);
+
+  useEffect(() => clips.setFps(fps), [clips, fps]);
 
   useEffect(() => {
     if (recording) clips.start();

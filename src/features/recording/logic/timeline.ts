@@ -10,6 +10,8 @@ export type TimelineSegment = {
   /** Position of the file's first frame on the replay timeline (seconds) */
   offsetS: number;
   durationS: number;
+  /** The rate it was filmed at, when known */
+  fps?: number;
 };
 
 export type Timeline = {
@@ -39,7 +41,12 @@ export function buildTimeline(all: readonly Segment[]): Timeline {
       const gapS = sinceStartS - previous.durationS;
       offsetS = previous.offsetS + (gapS > MAX_GAP_SECONDS ? previous.durationS : sinceStartS);
     }
-    segments.push({ path: s.path, offsetS, durationS: s.durationS });
+    segments.push({
+      path: s.path,
+      offsetS,
+      durationS: s.durationS,
+      ...(s.fps !== undefined && { fps: s.fps }),
+    });
   });
   const totalS = Math.max(...segments.map((s) => s.offsetS + s.durationS));
   return { segments, totalS };

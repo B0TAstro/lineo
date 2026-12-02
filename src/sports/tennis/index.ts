@@ -13,6 +13,7 @@ export {
   isNearJump,
   nextCandidates,
   plausibleStates,
+  servingPlayer,
   stateKey,
 } from './stateMachine';
-export type { MatchConfig, MatchState, Side, SideId } from './types';
+export type { MatchConfig, MatchState, Player, Side, SideId } from './types';

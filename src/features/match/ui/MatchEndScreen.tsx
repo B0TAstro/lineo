@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { VarSummary } from '@/features/replay';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
+import { fadeIn, rise } from '@/shared/ui/motion';
 import { ServeDot } from '@/shared/ui/ServeDot';
 import { colors, fonts, radius, space, type } from '@/shared/ui/theme';
 import { type MatchState, type SetScore, sideName, type SideId } from '@/sports/tennis';
@@ -20,7 +22,6 @@ import type { HandPoint } from '../logic/handPoints';
 export function MatchEndScreen({
   state,
   sets,
-  teams,
   vars,
   handPoints,
   videosGone,
@@ -29,8 +30,6 @@ export function MatchEndScreen({
 }: {
   state: MatchState;
   sets: SetScore[];
-  /** UI only: the players of each team in doubles */
-  teams: Record<SideId, string[]> | undefined;
   vars: VarSummary;
   handPoints: HandPoint[];
   /** Every video of the match has been deleted from this phone */
@@ -40,7 +39,14 @@ export function MatchEndScreen({
 }) {
   const winner = state.matchWonBy as SideId;
   const [a, b] = state.config.sides;
-  const winnerPlayers = teams?.[winner]?.filter(Boolean) ?? [];
+  // Doubles: the players of each team, under its name
+  const playersOf = (id: SideId) => {
+    const side = state.config.sides.find((s) => s.id === id);
+    return side?.name !== undefined ? side.players.map((player) => player.name) : [];
+  };
+  const winnerPlayers = playersOf(winner);
+  // Five sets do not fit at the size of three: narrower columns
+  const narrow = sets.length > 3;
   const subtitle = [
     winnerPlayers.length > 0 ? winnerPlayers.join(' et ') : undefined,
     `en ${sets.length} set${sets.length > 1 ? 's' : ''}`,
@@ -55,7 +61,7 @@ export function MatchEndScreen({
 
   const row = (id: SideId) => {
     const won = id === winner;
-    const players = teams?.[id]?.filter(Boolean) ?? [];
+    const players = playersOf(id);
     return (
       <View style={styles.row}>
         <View style={styles.who}>
@@ -71,7 +77,10 @@ export function MatchEndScreen({
           const other = id === a.id ? b.id : a.id;
           const tookIt = (set[id] ?? 0) > (set[other] ?? 0);
           return (
-            <Text key={i} style={[styles.games, !tookIt && styles.gamesLost]}>
+            <Text
+              key={i}
+              style={[styles.games, narrow && styles.gamesNarrow, !tookIt && styles.gamesLost]}
+            >
               {set[id] ?? 0}
             </Text>
           );
@@ -84,28 +93,30 @@ export function MatchEndScreen({
     <SafeAreaView style={styles.screen} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.columns}>
         <View style={styles.left}>
-          <Text style={styles.section}>Match terminé</Text>
-          <Text style={styles.title} numberOfLines={1}>
-            {sideName(state, winner)} gagne
-          </Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
+          <Animated.View entering={rise(0)}>
+            <Text style={styles.section}>Match terminé</Text>
+            <Text style={styles.title} numberOfLines={1}>
+              {sideName(state, winner)} gagne
+            </Text>
+            <Text style={styles.subtitle}>{subtitle}</Text>
+          </Animated.View>
 
-          <View style={styles.table}>
+          <Animated.View entering={rise(1)} style={styles.table}>
             {row(winner)}
             <View style={styles.rule} />
             {row(winner === a.id ? b.id : a.id)}
             <View style={styles.row}>
               <View style={styles.who} />
               {sets.map((_, i) => (
-                <Text key={i} style={styles.setLabel}>
+                <Text key={i} style={[styles.setLabel, narrow && styles.setLabelNarrow]}>
                   {setLabel(i)}
                 </Text>
               ))}
             </View>
-          </View>
+          </Animated.View>
         </View>
 
-        <View style={styles.right}>
+        <Animated.View entering={rise(2)} style={styles.right}>
           <View style={styles.card}>
             <Figure label="Durée" value={duration(durationMs)} />
             <Figure label="Points revus au VAR" value={String(vars.reviewed)} />
@@ -142,13 +153,16 @@ export function MatchEndScreen({
               Litiges réglés en moyenne en {Math.round(averageVarMs / 1000)} s après le replay.
             </Text>
           )}
-        </View>
+        </Animated.View>
       </View>
 
-      <View style={styles.footer}>
+      <Animated.View entering={rise(3)} style={styles.footer}>
         <View style={styles.deleted}>
+          {/* The check appears once the last video is gone */}
           {videosGone ? (
-            <Icon name="check" />
+            <Animated.View entering={fadeIn}>
+              <Icon name="check" />
+            </Animated.View>
           ) : (
             <ActivityIndicator size="small" color={colors.accent} />
           )}
@@ -157,7 +171,7 @@ export function MatchEndScreen({
           </Text>
         </View>
         <Button label="Terminer" onPress={() => router.replace('/')} style={styles.done} />
-      </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }
@@ -234,7 +248,9 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   gamesLost: { color: 'rgba(255,255,255,0.3)' },
+  gamesNarrow: { width: 48, fontSize: 38 },
   rule: { height: 1, backgroundColor: colors.divider },
+  setLabelNarrow: { width: 48 },
   setLabel: {
     width: 66,
     textAlign: 'center',
