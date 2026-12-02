@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/shared/ui/IconButton';
@@ -10,7 +10,9 @@ import { ScreenTitle } from '@/shared/ui/ScreenTitle';
 import { colors, fonts, radius, space, type } from '@/shared/ui/theme';
 import { Toggle } from '@/shared/ui/Toggle';
 
+import { LegalScreen } from './LegalScreen';
 import { SelectRow } from './SelectRow';
+import { LEGAL, type LegalTextId } from '../logic/legal';
 import {
   FPS_CHOICES,
   REPLAY_START_CHOICES,
@@ -21,13 +23,6 @@ import { appSettings, useSettings } from '../useSettings';
 
 const REPLAY_START_LABELS = { start: 'Au début du point', end: 'Sur la fin du point' } as const;
 const TRACKING_LABELS = { 'ball-court': 'La balle et le terrain', ball: 'La balle seule' } as const;
-
-/** UI only: the videos always go at the end of the match, the other choices are not built yet */
-const VIDEO_DELETION = [
-  { value: 'always', label: 'Toujours' },
-  { value: 'never', label: 'Non', disabled: true },
-  { value: 'exceptReviewed', label: 'Sauf les points revus', disabled: true },
-] as const;
 
 /**
  * Opened from the home screen, or over a match: the settings apply from the next match (the
@@ -46,6 +41,8 @@ export function SettingsScreen({
   // Over a match, read in hand: it turns with the phone, and the match is landscape again after
   useFreeOrientation(duringMatch === true);
   const update = (changes: Parameters<typeof appSettings.update>[0]) => appSettings.update(changes);
+  // The terms or the privacy policy, read over the settings
+  const [reading, setReading] = useState<LegalTextId>();
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -120,14 +117,11 @@ export function SettingsScreen({
           />
         </Group>
 
+        {/* Not a choice: every video goes at the end of the match, the app's promise (GDPR) */}
         <Group label="Vos données">
-          <SelectRow
-            label="Vidéos supprimées en fin de match"
-            value="always"
-            options={VIDEO_DELETION}
-            onChange={() => {}}
-            last
-          />
+          <Row label="Vidéos supprimées en fin de match" last>
+            <Text style={styles.rowValue}>Toujours</Text>
+          </Row>
         </Group>
 
         <Text style={styles.note}>
@@ -136,14 +130,15 @@ export function SettingsScreen({
       </ScrollView>
 
       <View style={styles.footer}>
-        {/* UI only: the terms and the privacy policy are not written yet */}
         <View style={styles.links}>
-          <Text style={styles.link}>Conditions d’utilisation</Text>
+          <LegalLink label="Conditions d’utilisation" onPress={() => setReading('terms')} />
           <Text style={styles.linkDot}>·</Text>
-          <Text style={styles.link}>Confidentialité</Text>
+          <LegalLink label="Confidentialité" onPress={() => setReading('privacy')} />
         </View>
         <Text style={styles.version}>Lineo v{Constants.expoConfig?.version ?? '—'}</Text>
       </View>
+
+      {reading && <LegalScreen text={LEGAL[reading]} onClose={() => setReading(undefined)} />}
     </SafeAreaView>
   );
 }
@@ -154,6 +149,14 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
       <Text style={styles.groupLabel}>{label}</Text>
       <View style={styles.card}>{children}</View>
     </View>
+  );
+}
+
+function LegalLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="link" hitSlop={10}>
+      {({ pressed }) => <Text style={[styles.link, pressed && styles.linkPressed]}>{label}</Text>}
+    </Pressable>
   );
 }
 
@@ -188,6 +191,7 @@ const styles = StyleSheet.create({
   row: { height: 56, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowLine: { borderBottomWidth: 1, borderBottomColor: colors.divider },
   rowLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.text },
+  rowValue: { fontFamily: fonts.light, fontSize: 16, color: colors.textDim },
   note: { fontFamily: fonts.light, fontSize: 14, lineHeight: 21, color: colors.textSoft },
   footer: { alignItems: 'center', gap: space.s, paddingBottom: space.m },
   links: { flexDirection: 'row', gap: 10 },
@@ -197,6 +201,7 @@ const styles = StyleSheet.create({
     color: colors.textSoft,
     textDecorationLine: 'underline',
   },
+  linkPressed: { color: colors.text },
   linkDot: { fontFamily: fonts.regular, fontSize: 13, color: 'rgba(255,255,255,0.4)' },
   version: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim },
 });

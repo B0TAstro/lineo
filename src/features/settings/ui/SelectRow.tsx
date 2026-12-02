@@ -4,12 +4,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/shared/ui/Icon';
 import { colors, fonts } from '@/shared/ui/theme';
 
-/** One choice; `disabled`: shown, not yet available */
-export type SelectOption<T> = { value: T; label: string; disabled?: boolean };
+/** One choice */
+export type SelectOption<T> = { value: T; label: string };
 
 /**
- * A line of a settings card that opens in place on its choices: the current one checked, the ones
- * not available yet dimmed with « Bientôt ». Picking one closes it
+ * A line of a settings card that opens in place on its choices, the current one checked. Picking
+ * one closes it
  */
 export function SelectRow<T extends string | number>({
   label,
@@ -48,29 +48,18 @@ export function SelectRow<T extends string | number>({
             return (
               <Pressable
                 key={option.value}
-                disabled={option.disabled}
                 onPress={() => {
                   onChange(option.value);
                   setOpen(false);
                 }}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: selected, disabled: option.disabled ?? false }}
+                accessibilityState={{ checked: selected }}
                 style={({ pressed }) => [styles.option, pressed && styles.pressed]}
               >
-                <Text
-                  style={[
-                    styles.optionLabel,
-                    selected && styles.optionSelected,
-                    option.disabled && styles.optionDisabled,
-                  ]}
-                >
+                <Text style={[styles.optionLabel, selected && styles.optionSelected]}>
                   {option.label}
                 </Text>
-                {option.disabled ? (
-                  <Text style={styles.soon}>Bientôt</Text>
-                ) : (
-                  selected && <Icon name="check" size={20} color={colors.accent} />
-                )}
+                {selected && <Icon name="check" size={20} color={colors.accent} />}
               </Pressable>
             );
           })}
@@ -97,6 +86,4 @@ const styles = StyleSheet.create({
   },
   optionLabel: { fontFamily: fonts.light, fontSize: 16, color: colors.textSoft },
   optionSelected: { fontFamily: fonts.regular, color: colors.text },
-  optionDisabled: { opacity: 0.4 },
-  soon: { fontFamily: fonts.light, fontSize: 13, color: colors.textDim },
 });
