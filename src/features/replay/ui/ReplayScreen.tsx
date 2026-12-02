@@ -6,7 +6,7 @@ import { DEV_TOOLS } from '@/shared/lib/devTools';
 import type { Terrain } from '@/sports/tennis';
 
 import { ClipPlayer } from './ClipPlayer';
-import { DecisionPanel, type Side } from './components/DecisionPanel';
+import { DecisionPanel, decisionPanelWidth, type Side } from './components/DecisionPanel';
 import type { PointNav } from './components/PlayerTopBar';
 import type { ReplayOutcome } from '../logic/outcome';
 import type { ReplayClip } from '../logic/toReplayClips';
@@ -103,6 +103,7 @@ export function ReplayScreen({
       trackingShowsCourt={trackingShowsCourt}
       replayStart={replayStart}
       point={point}
+      panelWidth={decisionPanelWidth(sides)}
       renderPanel={
         // A test video is not a point of the match: nothing to decide
         devClips

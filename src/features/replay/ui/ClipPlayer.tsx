@@ -37,6 +37,8 @@ import { Seekbar } from './components/Seekbar';
 
 /** Opened on the end of the point: this long before it (the end is what players argue about) */
 const START_BEFORE_END_SECONDS = 1;
+/** Width of the panel beside the video when nothing says otherwise */
+const PANEL_WIDTH = 220;
 /** A jump to a sound peak lands this long before it */
 const PEAK_LEAD_SECONDS = 0.15;
 
@@ -55,6 +57,7 @@ export function ClipPlayer({
   replayStart,
   point,
   renderPanel,
+  panelWidth = PANEL_WIDTH,
   devVideos,
   onClose,
 }: {
@@ -80,6 +83,8 @@ export function ClipPlayer({
   point: PointNav;
   /** The decision panel beside the video, with its button to close it; none for a test video */
   renderPanel: ((close: () => void) => ReactNode) | undefined;
+  /** How wide that panel is, before the screen's right inset: wide enough for what it holds */
+  panelWidth?: number;
   /** Dev builds only: the switch to the test videos, next to the panel button */
   devVideos: { on: boolean; onToggle: () => void } | undefined;
   onClose: () => void;
@@ -222,7 +227,9 @@ export function ClipPlayer({
     />
   );
   const panel = panelShown ? (
-    <Animated.View entering={fadeIn} style={styles.panelBox}>
+    // The right inset (the rounded corner, the notch in landscape) is added to the panel: taken
+    // from a fixed width, it left the buttons too narrow for their text
+    <Animated.View entering={fadeIn} style={{ width: panelWidth + insets.right }}>
       <SafeAreaView style={styles.panel} edges={['top', 'bottom', 'right']}>
         {renderPanel(() => setPanelOpen(false))}
       </SafeAreaView>
@@ -434,7 +441,6 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', gap: 8 },
   bottomRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   time: { fontFamily: fonts.light, fontSize: 13, color: 'rgba(255,255,255,0.8)' },
-  panelBox: { width: 220 },
   panel: { flex: 1, backgroundColor: colors.card },
   emptyTop: { paddingRight: 24 },
   emptyText: {
