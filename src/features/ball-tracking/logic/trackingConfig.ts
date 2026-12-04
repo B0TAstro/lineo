@@ -4,9 +4,9 @@ import { BALL_CONFIG, type BallConfig } from './ballConfig';
 
 /**
  * What a terrain (place, surface, format) changes in the base (`BALL_CONFIG`, in ballConfig.ts,
- * where each setting is explained), and only that:
+ * where each setting is explained), and only that, e.g. a brightness threshold for one terrain:
  *
- *   'outdoor-dirt-singles': { maxRedOverGreen: 25 },
+ *   'indoor-hard-singles': { brighterBy: 15 },
  *
  * The rule: a value enters here only once a video of that terrain shows it is needed. The base
  * was measured on one video (outdoor, hard, singles, filmed from behind the baseline); clay

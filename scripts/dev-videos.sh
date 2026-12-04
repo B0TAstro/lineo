@@ -8,6 +8,7 @@ export LC_NUMERIC=C
 #   npm run dev:videos -- a.mp4 b.mov       these files only
 #   npm run dev:videos -- --list            what the phone has
 #   npm run dev:videos -- --clear           removes them all from the phone
+#   DEVICE="iPhone Tom" npm run dev:videos  the phone to use, when several are plugged
 # Copying replaces what the phone had: it only keeps what the last copy sent.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -17,7 +18,7 @@ case "${1:-}" in
   --list) ACTION="list" ;;
   --clear) ACTION="clear" ;;
   -h | --help)
-    sed -n '5,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '5,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 0
     ;;
 esac
