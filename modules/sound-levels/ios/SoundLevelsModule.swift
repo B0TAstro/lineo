@@ -42,8 +42,10 @@ private func readSoundLevels(url: URL, windowMs: Double) async throws -> [Double
   var count = 0
   while let buffer = output.copyNextSampleBuffer() {
     guard let block = CMSampleBufferGetDataBuffer(buffer) else { continue }
-    let length = CMBlockBufferGetDataLength(block)
-    var samples = [Float](repeating: 0, count: length / MemoryLayout<Float>.size)
+    let sampleCount = CMBlockBufferGetDataLength(block) / MemoryLayout<Float>.size
+    // An empty block has no base address to copy into
+    guard sampleCount > 0 else { continue }
+    var samples = [Float](repeating: 0, count: sampleCount)
     samples.withUnsafeMutableBytes { bytes in
       _ = CMBlockBufferCopyDataBytes(
         block, atOffset: 0, dataLength: bytes.count, destination: bytes.baseAddress!)

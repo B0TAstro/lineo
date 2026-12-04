@@ -16,6 +16,8 @@ Pod::Spec.new do |s|
   s.source_files = "**/*.{h,m,swift}"
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
+    # Sample loop: optimised even in debug builds, like clip-frames.
+    'SWIFT_OPTIMIZATION_LEVEL' => '-O',
     'SWIFT_COMPILATION_MODE' => 'wholemodule'
   }
 end

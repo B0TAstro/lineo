@@ -12,6 +12,7 @@ export class WifiHost<In, Out> implements HostTransport<Out> {
   private readonly guests = new Set<string>();
   private unsubscribe: (() => void)[] = [];
   private port = 0;
+  private stopped = false;
 
   constructor(
     private readonly sessionId: string,
@@ -21,6 +22,7 @@ export class WifiHost<In, Out> implements HostTransport<Out> {
   ) {}
 
   async start(): Promise<boolean> {
+    this.stopped = false;
     this.unsubscribe = [
       this.lan.onOpen(({ id, inbound }) => {
         if (inbound) this.guests.add(id);
@@ -36,7 +38,20 @@ export class WifiHost<In, Out> implements HostTransport<Out> {
       }),
     ];
     this.lan.advertise(serviceName(this.sessionId));
-    this.port = await this.lan.listen(0);
+    let port: number;
+    try {
+      port = await this.lan.listen(0);
+    } catch (e) {
+      // Stopped while the socket opened: the cancelled listen is no failure
+      if (this.stopped) return false;
+      throw e;
+    }
+    // Stopped while the socket opened: stop() came too early to close it
+    if (this.stopped) {
+      this.lan.stopListening();
+      return false;
+    }
+    this.port = port;
     return true;
   }
 
@@ -56,6 +71,7 @@ export class WifiHost<In, Out> implements HostTransport<Out> {
   }
 
   stop() {
+    this.stopped = true;
     for (const off of this.unsubscribe) off();
     this.unsubscribe = [];
     for (const id of this.guests) this.lan.close(id);

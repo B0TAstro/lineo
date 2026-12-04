@@ -115,6 +115,10 @@ public final class LanLinkModule: Module {
       case .failed(let error):
         settled = true
         promise.reject("ERR_LISTEN", error.localizedDescription)
+      case .cancelled:
+        // Stopped (or replaced by a newer listen) before it was ready: the caller must not wait
+        settled = true
+        promise.reject("ERR_LISTEN", "Stopped before listening")
       default:
         break
       }

@@ -11,6 +11,8 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 private const val TIMEOUT_US = 10_000L
+/** Decoder silent this many times in a row after the input ended: give up instead of hanging. */
+private const val MAX_IDLE_POLLS = 200
 
 class SoundLevelsModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -25,6 +27,8 @@ class SoundLevelsModule : Module() {
 /** The clip's loudness: one RMS per window of `windowMs`, from the start of the file. */
 private fun readSoundLevels(path: String, windowMs: Double): List<Double> {
   val extractor = MediaExtractor()
+  // Created inside the try: a codec that fails to configure or start is released too
+  var codec: MediaCodec? = null
   try {
     extractor.setDataSource(path)
     val track = (0 until extractor.trackCount).firstOrNull {
@@ -32,16 +36,16 @@ private fun readSoundLevels(path: String, windowMs: Double): List<Double> {
     } ?: return emptyList()
     extractor.selectTrack(track)
     val format = extractor.getTrackFormat(track)
-    val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
-    codec.configure(format, null, null, 0)
-    codec.start()
-    try {
-      return decode(extractor, codec, windowMs)
-    } finally {
-      codec.stop()
-      codec.release()
-    }
+    val decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
+    codec = decoder
+    decoder.configure(format, null, null, 0)
+    decoder.start()
+    return decode(extractor, decoder, windowMs)
   } finally {
+    codec?.let {
+      runCatching { it.stop() }
+      it.release()
+    }
     extractor.release()
   }
 }
@@ -56,6 +60,7 @@ private fun decode(extractor: MediaExtractor, codec: MediaCodec, windowMs: Doubl
   var window = 0
   var sum = 0.0
   var count = 0
+  var idle = 0
 
   fun readOutputFormat() {
     val out = codec.outputFormat
@@ -92,8 +97,12 @@ private fun decode(extractor: MediaExtractor, codec: MediaCodec, windowMs: Doubl
 
     val outIndex = codec.dequeueOutputBuffer(info, TIMEOUT_US)
     if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+      idle = 0
       readOutputFormat()
-    } else if (outIndex >= 0) {
+    } else if (outIndex < 0) {
+      if (inputDone && ++idle > MAX_IDLE_POLLS) break
+    } else {
+      idle = 0
       if (window == 0) readOutputFormat()
       val buffer = codec.getOutputBuffer(outIndex)!!.order(ByteOrder.nativeOrder())
       buffer.position(info.offset)

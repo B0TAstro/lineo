@@ -65,8 +65,11 @@ export function clipReader(): ClipFramesModule {
         return native.next();
       }),
     time: () => native.time(),
+    // In turn too: a close must not land while a `next` still decodes on its own thread
     close: () => {
-      if (mine()) native.close();
+      void inTurn(async () => {
+        if (mine()) native.close();
+      });
     },
   };
 }

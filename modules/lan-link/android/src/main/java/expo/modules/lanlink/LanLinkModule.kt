@@ -43,12 +43,14 @@ class LanLinkModule : Module() {
   private val threads: ExecutorService = Executors.newCachedThreadPool()
   private val peers = ConcurrentHashMap<String, Peer>()
   @Volatile private var server: ServerSocket? = null
-  private var wifiCallback: ConnectivityManager.NetworkCallback? = null
+  // Touched from the JS thread and from the threads above (listen, the system's callbacks): read
+  // and written under the module's lock, by the @Synchronized helpers below
+  @Volatile private var wifiCallback: ConnectivityManager.NetworkCallback? = null
 
   @Volatile private var port = 0
   /** The mDNS name to announce once listening (set by advertise). */
-  private var advertisedName: String? = null
-  private var registration: NsdManager.RegistrationListener? = null
+  @Volatile private var advertisedName: String? = null
+  @Volatile private var registration: NsdManager.RegistrationListener? = null
 
   private val nsd: NsdManager?
     get() = appContext.reactContext?.getSystemService(Context.NSD_SERVICE) as? NsdManager
@@ -69,7 +71,7 @@ class LanLinkModule : Module() {
           val listening = ServerSocket(port)
           server = listening
           this@LanLinkModule.port = listening.localPort
-          advertisedName?.let { register(it) }
+          registerAdvertised()
           threads.execute { accept(listening) }
           promise.resolve(listening.localPort)
         } catch (e: Exception) {
@@ -86,15 +88,9 @@ class LanLinkModule : Module() {
     Function("addresses") { localAddresses() }
 
     // mDNS: the host announces the session by name, a guest with no address finds it
-    Function("advertise") { name: String ->
-      advertisedName = name
-      if (port != 0) register(name)
-    }
+    Function("advertise") { name: String -> advertise(name) }
 
-    Function("stopAdvertising") {
-      advertisedName = null
-      unregister()
-    }
+    Function("stopAdvertising") { advertise(null) }
 
     AsyncFunction("connectService") { name: String, promise: Promise -> discover(name, promise) }
 
@@ -121,7 +117,6 @@ class LanLinkModule : Module() {
         promise.resolve(false)
         return@AsyncFunction
       }
-      wifiCallback?.let { manager.unregisterNetworkCallback(it) }
       val settled = AtomicBoolean(false)
       val callback =
         object : ConnectivityManager.NetworkCallback() {
@@ -131,10 +126,12 @@ class LanLinkModule : Module() {
           }
 
           override fun onUnavailable() {
+            // The timed-out request is released by the system: nothing left to unregister
+            forgetWifiCallback(this)
             if (settled.compareAndSet(false, true)) promise.resolve(false)
           }
         }
-      wifiCallback = callback
+      replaceWifiCallback(manager, callback)
       val request =
         NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
       manager.requestNetwork(request, callback, WIFI_REQUEST_MS)
@@ -152,6 +149,20 @@ class LanLinkModule : Module() {
     }
   }
 
+  /** Announces `name` once listening, or stops announcing (null). */
+  @Synchronized
+  private fun advertise(name: String?) {
+    advertisedName = name
+    if (name == null) unregister() else if (port != 0) register(name)
+  }
+
+  /** Just listening: announces the name advertise was given before, if any. */
+  @Synchronized
+  private fun registerAdvertised() {
+    advertisedName?.let { register(it) }
+  }
+
+  @Synchronized
   private fun register(name: String) {
     val manager = nsd ?: return
     unregister()
@@ -172,6 +183,7 @@ class LanLinkModule : Module() {
     manager.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
   }
 
+  @Synchronized
   private fun unregister() {
     val listener = registration ?: return
     registration = null
@@ -243,9 +255,26 @@ class LanLinkModule : Module() {
 
   private fun unbindWifi() {
     val manager = connectivity ?: return
-    wifiCallback?.let { manager.unregisterNetworkCallback(it) }
-    wifiCallback = null
+    replaceWifiCallback(manager, null)
     manager.bindProcessToNetwork(null)
+  }
+
+  /**
+   * Unregisters the Wi-Fi request in place, if any, and keeps `callback` instead. It throws when
+   * the request is already gone (timed out): nothing to undo then.
+   */
+  @Synchronized
+  private fun replaceWifiCallback(
+    manager: ConnectivityManager,
+    callback: ConnectivityManager.NetworkCallback?,
+  ) {
+    wifiCallback?.let { runCatching { manager.unregisterNetworkCallback(it) } }
+    wifiCallback = callback
+  }
+
+  @Synchronized
+  private fun forgetWifiCallback(callback: ConnectivityManager.NetworkCallback) {
+    if (wifiCallback === callback) wifiCallback = null
   }
 
   private fun accept(listening: ServerSocket) {

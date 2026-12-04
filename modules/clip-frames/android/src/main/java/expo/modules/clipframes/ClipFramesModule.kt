@@ -22,36 +22,48 @@ private const val MAX_IDLE_POLLS = 200
 class ClipFramesModule : Module() {
   /** One reader at a time: the replay analyses one window of one clip. */
   private var reader: FrameReader? = null
+  /** `next` decodes on a background thread, `close` comes from the JS thread: one at a time. */
+  private val lock = Any()
 
   override fun definition() = ModuleDefinition {
     Name("ClipFrames")
 
     AsyncFunction("open") { path: String, startS: Double, endS: Double, maxSide: Double ->
-      reader?.close()
-      reader = null
-      val opened = FrameReader(path.removePrefix("file://"), startS, endS, maxSide.toInt())
-      reader = opened
-      mapOf(
-        "width" to opened.width,
-        "height" to opened.height,
-        "videoWidth" to opened.videoWidth,
-        "videoHeight" to opened.videoHeight,
-      )
+      synchronized(lock) {
+        reader?.close()
+        reader = null
+        val opened = FrameReader(path.removePrefix("file://"), startS, endS, maxSide.toInt())
+        reader = opened
+        mapOf(
+          "width" to opened.width,
+          "height" to opened.height,
+          "videoWidth" to opened.videoWidth,
+          "videoHeight" to opened.videoHeight,
+        )
+      }
     }
 
     // An empty buffer says "no more frames": simpler to pass than a nullable.
     AsyncFunction("next") {
-      reader?.next() ?: ArrayBuffer(ByteBuffer.allocateDirect(0))
+      synchronized(lock) { reader?.next() } ?: ArrayBuffer(ByteBuffer.allocateDirect(0))
     }
 
     Function("time") {
-      reader?.time ?: 0.0
+      synchronized(lock) { reader?.time } ?: 0.0
     }
 
     Function("close") {
-      reader?.close()
-      reader = null
+      closeReader()
     }
+
+    OnDestroy {
+      closeReader()
+    }
+  }
+
+  private fun closeReader() = synchronized(lock) {
+    reader?.close()
+    reader = null
   }
 }
 
@@ -70,6 +82,8 @@ private class FrameReader(path: String, startS: Double, endS: Double, maxSide: I
   private val rotation: Int
   /** One source pixel kept out of `step`, in each direction. */
   private val step: Int
+  /** The rotation, once per reader: see `sourceMapping`. */
+  private val mapping: IntArray
   private val startUs = (startS * 1_000_000).toLong()
   private val endUs = (endS * 1_000_000).toLong()
   private val info = MediaCodec.BufferInfo()
@@ -77,33 +91,44 @@ private class FrameReader(path: String, startS: Double, endS: Double, maxSide: I
   private var finished = false
 
   init {
-    extractor.setDataSource(path)
-    val track = (0 until extractor.trackCount).firstOrNull {
-      extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
-    } ?: throw IllegalArgumentException("No video track in $path")
-    extractor.selectTrack(track)
-    val format = extractor.getTrackFormat(track)
+    // A failed open (no video track, a codec that does not configure) releases what it holds
+    var created: MediaCodec? = null
+    try {
+      extractor.setDataSource(path)
+      val track = (0 until extractor.trackCount).firstOrNull {
+        extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
+      } ?: throw IllegalArgumentException("No video track in $path")
+      extractor.selectTrack(track)
+      val format = extractor.getTrackFormat(track)
 
-    val degrees = if (format.containsKey(MediaFormat.KEY_ROTATION)) format.getInteger(MediaFormat.KEY_ROTATION) else 0
-    rotation = (degrees % 360 + 360) % 360
-    val rawWidth = format.getInteger(MediaFormat.KEY_WIDTH)
-    val rawHeight = format.getInteger(MediaFormat.KEY_HEIGHT)
-    step = max(1, (max(rawWidth, rawHeight).toDouble() / max(1, maxSide)).roundToInt())
-    val quarterTurn = rotation == 90 || rotation == 270
-    width = (if (quarterTurn) rawHeight else rawWidth) / step
-    height = (if (quarterTurn) rawWidth else rawHeight) / step
-    videoWidth = if (quarterTurn) rawHeight else rawWidth
-    videoHeight = if (quarterTurn) rawWidth else rawHeight
+      val degrees = if (format.containsKey(MediaFormat.KEY_ROTATION)) format.getInteger(MediaFormat.KEY_ROTATION) else 0
+      rotation = (degrees % 360 + 360) % 360
+      val rawWidth = format.getInteger(MediaFormat.KEY_WIDTH)
+      val rawHeight = format.getInteger(MediaFormat.KEY_HEIGHT)
+      step = max(1, (max(rawWidth, rawHeight).toDouble() / max(1, maxSide)).roundToInt())
+      val quarterTurn = rotation == 90 || rotation == 270
+      width = (if (quarterTurn) rawHeight else rawWidth) / step
+      height = (if (quarterTurn) rawWidth else rawHeight) / step
+      videoWidth = if (quarterTurn) rawHeight else rawWidth
+      videoHeight = if (quarterTurn) rawWidth else rawHeight
+      mapping = sourceMapping(rotation, width, height)
 
-    // Decoding starts from the keyframe before the window; earlier frames are dropped below.
-    extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-    format.setInteger(
-      MediaFormat.KEY_COLOR_FORMAT,
-      MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible,
-    )
-    codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
-    codec.configure(format, null, null, 0)
-    codec.start()
+      // Decoding starts from the keyframe before the window; earlier frames are dropped below.
+      extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+      format.setInteger(
+        MediaFormat.KEY_COLOR_FORMAT,
+        MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible,
+      )
+      val decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
+      created = decoder
+      decoder.configure(format, null, null, 0)
+      decoder.start()
+      codec = decoder
+    } catch (e: Throwable) {
+      created?.let { runCatching { it.release() } }
+      runCatching { extractor.release() }
+      throw e
+    }
   }
 
   fun next(): ArrayBuffer? {
@@ -161,26 +186,15 @@ private class FrameReader(path: String, startS: Double, endS: Double, maxSide: I
     val vBuffer = vPlane.buffer
     val sourceWidth = image.width
     val sourceHeight = image.height
-    val quarterTurn = rotation == 90 || rotation == 270
-    val rawWidth = if (quarterTurn) height else width
-    val rawHeight = if (quarterTurn) width else height
+    val (rxBase, rxPerX, rxPerY) = Triple(mapping[0], mapping[1], mapping[2])
+    val (ryBase, ryPerX, ryPerY) = Triple(mapping[3], mapping[4], mapping[5])
     val out = ByteBuffer.allocateDirect(width * height * 3)
 
     for (y in 0 until height) {
       for (x in 0 until width) {
         // Where this upright pixel sits in the stored (unrotated) image.
-        val rx = when (rotation) {
-          90 -> y
-          180 -> rawWidth - 1 - x
-          270 -> rawWidth - 1 - y
-          else -> x
-        }
-        val ry = when (rotation) {
-          90 -> rawHeight - 1 - x
-          180 -> rawHeight - 1 - y
-          270 -> x
-          else -> y
-        }
+        val rx = rxBase + rxPerX * x + rxPerY * y
+        val ry = ryBase + ryPerX * x + ryPerY * y
         val sx = min(rx * step, sourceWidth - 1)
         val sy = min(ry * step, sourceHeight - 1)
         val luma = yBuffer.get(sy * yPlane.rowStride + sx * yPlane.pixelStride).toInt() and 0xFF
@@ -195,6 +209,22 @@ private class FrameReader(path: String, startS: Double, endS: Double, maxSide: I
     }
     out.rewind()
     return ArrayBuffer(out)
+  }
+}
+
+/**
+ * Where an upright pixel (x, y) sits in the stored (unrotated) image, as two linear maps worked
+ * out once per reader instead of a branch per pixel: rx = [0] + [1]·x + [2]·y, ry = [3] + [4]·x + [5]·y.
+ */
+private fun sourceMapping(rotation: Int, width: Int, height: Int): IntArray {
+  val quarterTurn = rotation == 90 || rotation == 270
+  val rawWidth = if (quarterTurn) height else width
+  val rawHeight = if (quarterTurn) width else height
+  return when (rotation) {
+    90 -> intArrayOf(0, 0, 1, rawHeight - 1, -1, 0)
+    180 -> intArrayOf(rawWidth - 1, -1, 0, rawHeight - 1, 0, -1)
+    270 -> intArrayOf(rawWidth - 1, 0, -1, 0, 1, 0)
+    else -> intArrayOf(0, 1, 0, 0, 0, 1)
   }
 }
 

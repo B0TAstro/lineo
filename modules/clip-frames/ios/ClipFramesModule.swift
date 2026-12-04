@@ -4,16 +4,18 @@ import ExpoModulesCore
 public final class ClipFramesModule: Module {
   /// One reader at a time: the replay analyses one window of one clip.
   private var reader: FrameReader?
+  /// `next` decodes on a background thread, `close` comes from the JS thread: one at a time.
+  private let lock = NSLock()
 
   public func definition() -> ModuleDefinition {
     Name("ClipFrames")
 
     AsyncFunction("open") {
       (path: String, startS: Double, endS: Double, maxSide: Double) async throws -> [String: Int] in
-      self.reader = nil
+      self.locked { self.reader = nil }
       let reader = try await FrameReader(
         url: fileURL(path), startS: startS, endS: endS, maxSide: Int(maxSide))
-      self.reader = reader
+      self.locked { self.reader = reader }
       return [
         "width": reader.width, "height": reader.height,
         "videoWidth": reader.videoWidth, "videoHeight": reader.videoHeight,
@@ -22,16 +24,26 @@ public final class ClipFramesModule: Module {
 
     AsyncFunction("next") { () throws -> ArrayBuffer in
       // An empty buffer says "no more frames": simpler to pass than an optional.
-      try self.reader?.next() ?? ArrayBuffer(size: 0)
+      try self.locked { try self.reader?.next() } ?? ArrayBuffer(size: 0)
     }
 
     Function("time") { () -> Double in
-      self.reader?.time ?? 0
+      self.locked { self.reader?.time } ?? 0
     }
 
     Function("close") {
-      self.reader = nil
+      self.locked { self.reader = nil }
     }
+
+    OnDestroy {
+      self.locked { self.reader = nil }
+    }
+  }
+
+  private func locked<T>(_ body: () throws -> T) rethrows -> T {
+    lock.lock()
+    defer { lock.unlock() }
+    return try body()
   }
 }
 
@@ -57,6 +69,8 @@ private final class FrameReader {
   private let rotation: Int
   /// One source pixel kept out of `step`, in each direction.
   private let step: Int
+  /// The rotation, once per reader: see `sourceMapping`.
+  private let mapping: SourceMapping
 
   init(url: URL, startS: Double, endS: Double, maxSide: Int) async throws {
     let asset = AVURLAsset(url: url)
@@ -73,10 +87,13 @@ private final class FrameReader {
 
     self.rotation = rotation
     self.step = step
-    width = (quarterTurn ? rawHeight : rawWidth) / step
-    height = (quarterTurn ? rawWidth : rawHeight) / step
+    let width = (quarterTurn ? rawHeight : rawWidth) / step
+    let height = (quarterTurn ? rawWidth : rawHeight) / step
+    self.width = width
+    self.height = height
     videoWidth = quarterTurn ? rawHeight : rawWidth
     videoHeight = quarterTurn ? rawWidth : rawHeight
+    mapping = sourceMapping(rotation: rotation, width: width, height: height)
 
     reader = try AVAssetReader(asset: asset)
     reader.timeRange = CMTimeRange(
@@ -115,9 +132,7 @@ private final class FrameReader {
     let rowBytes = CVPixelBufferGetBytesPerRow(pixels)
     let sourceWidth = CVPixelBufferGetWidth(pixels)
     let sourceHeight = CVPixelBufferGetHeight(pixels)
-    let quarterTurn = rotation == 90 || rotation == 270
-    let rawWidth = quarterTurn ? height : width
-    let rawHeight = quarterTurn ? width : height
+    let m = mapping
 
     frame.withUnsafeMutableBytes { bytes in
       let out = bytes.bindMemory(to: UInt8.self)
@@ -125,14 +140,8 @@ private final class FrameReader {
       for y in 0..<height {
         for x in 0..<width {
           // Where this upright pixel sits in the stored (unrotated) image.
-          var rx = x
-          var ry = y
-          switch rotation {
-          case 90: rx = y; ry = rawHeight - 1 - x
-          case 180: rx = rawWidth - 1 - x; ry = rawHeight - 1 - y
-          case 270: rx = rawWidth - 1 - y; ry = x
-          default: break
-          }
+          let rx = m.rxBase + m.rxPerX * x + m.rxPerY * y
+          let ry = m.ryBase + m.ryPerX * x + m.ryPerY * y
           let sx = min(rx * step, sourceWidth - 1)
           let sy = min(ry * step, sourceHeight - 1)
           let p = sy * rowBytes + sx * 4
@@ -144,5 +153,29 @@ private final class FrameReader {
       }
     }
     return frame
+  }
+}
+
+/// Where an upright pixel (x, y) sits in the stored (unrotated) image, as two linear maps worked
+/// out once per reader instead of a branch per pixel.
+private struct SourceMapping {
+  let rxBase: Int, rxPerX: Int, rxPerY: Int
+  let ryBase: Int, ryPerX: Int, ryPerY: Int
+}
+
+private func sourceMapping(rotation: Int, width: Int, height: Int) -> SourceMapping {
+  let quarterTurn = rotation == 90 || rotation == 270
+  let rawWidth = quarterTurn ? height : width
+  let rawHeight = quarterTurn ? width : height
+  switch rotation {
+  case 90:
+    return SourceMapping(rxBase: 0, rxPerX: 0, rxPerY: 1, ryBase: rawHeight - 1, ryPerX: -1, ryPerY: 0)
+  case 180:
+    return SourceMapping(
+      rxBase: rawWidth - 1, rxPerX: -1, rxPerY: 0, ryBase: rawHeight - 1, ryPerX: 0, ryPerY: -1)
+  case 270:
+    return SourceMapping(rxBase: rawWidth - 1, rxPerX: 0, rxPerY: -1, ryBase: 0, ryPerX: 1, ryPerY: 0)
+  default:
+    return SourceMapping(rxBase: 0, rxPerX: 1, rxPerY: 0, ryBase: 0, ryPerX: 0, ryPerY: 1)
   }
 }

@@ -42,8 +42,10 @@ export class BleGuest<In, Out> implements GuestTransport<Out> {
   ) {}
 
   async start(): Promise<boolean> {
+    this.stopped = false;
     const allowed = await requestBluetoothPermission(['scan', 'connect']);
-    if (!allowed) return false;
+    // Stopped while the permission prompt was up: nothing started yet
+    if (!allowed || this.stopped) return false;
 
     this.unsubscribe = [
       addEventListener('deviceFound', (device) => {

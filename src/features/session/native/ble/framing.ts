@@ -8,6 +8,11 @@
 export const CHUNK_BYTES = 180;
 /** A line never contains a raw newline (base64), so it ends a message. */
 const END = '\n';
+/**
+ * Any BLE central can write to the host's characteristic: a guest line (an intent, a pong) never
+ * comes near this, longer is not ours and dropped. Not for the host's lines: a snapshot holds the whole log.
+ */
+export const MAX_GUEST_LINE_CHARS = 8 * 1024;
 
 const toHex = (ascii: string) =>
   Array.from(ascii, (c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
@@ -37,6 +42,8 @@ export function encodeLine(line: string): string[] {
 export class LineDecoder {
   private buffer = '';
 
+  constructor(private readonly maxChars = Number.POSITIVE_INFINITY) {}
+
   push(hex: string): string[] {
     this.buffer += fromHex(hex);
     const lines: string[] = [];
@@ -46,6 +53,7 @@ export class LineDecoder {
       this.buffer = this.buffer.slice(end + 1);
       end = this.buffer.indexOf(END);
     }
+    if (this.buffer.length > this.maxChars) this.buffer = '';
     return lines;
   }
 }

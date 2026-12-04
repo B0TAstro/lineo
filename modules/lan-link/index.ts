@@ -11,8 +11,9 @@ type LanLinkEvents = {
 
 /**
  * Text lines over TCP on the local network (Wi-Fi, or a phone's personal hotspot): the host
- * listens, the guests connect. No internet, no server, no discovery: the address travels in the
- * QR code and over Bluetooth.
+ * listens, the guests connect. No internet, no server: the address travels in the QR code and
+ * over Bluetooth, and the host also announces itself over mDNS (`advertise`) for a guest that has
+ * only the phrase (`connectService`).
  */
 declare class LanLinkModule extends NativeModule<LanLinkEvents> {
   /** Listens on every interface; 0 picks a free port. Resolves with the port. */

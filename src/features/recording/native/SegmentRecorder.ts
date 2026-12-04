@@ -124,13 +124,15 @@ export class SegmentRecorder implements VideoRecorder {
       await segment.finished;
     });
     let timedOut = false;
-    const timeout = new Promise<void>((resolve) =>
-      setTimeout(() => {
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timeoutId = setTimeout(() => {
         timedOut = true;
         resolve();
-      }, FINALIZE_TIMEOUT_MS),
-    );
+      }, FINALIZE_TIMEOUT_MS);
+    });
     await Promise.race([Promise.all(pending), timeout]);
+    clearTimeout(timeoutId);
     if (!timedOut) return;
     for (const [recorder] of entries) {
       if (!this.active.has(recorder)) continue;
@@ -143,7 +145,7 @@ export class SegmentRecorder implements VideoRecorder {
   /** Starts one file. Resolves with its start time, or undefined if it could not start */
   private async startSegment(): Promise<number | undefined> {
     if (!this.running) return undefined;
-    this.timer = setTimeout(() => this.cut(), this.maxPointSeconds * 1000);
+    const askedAt = Date.now();
 
     let recorder: Recorder;
     try {
@@ -197,6 +199,13 @@ export class SegmentRecorder implements VideoRecorder {
     try {
       await recorder.startRecording(onFinished, onError);
       segment.startedAt = Date.now();
+      // Armed only once the file runs (a failed start leaves no timer behind), but counted from
+      // the request: the start-up latency is taken off, so the cut still comes before the file's
+      // own maxDuration stops it
+      if (this.running) {
+        const left = this.maxPointSeconds * 1000 - (segment.startedAt - askedAt);
+        this.timer = setTimeout(() => this.cut(), Math.max(0, left));
+      }
       return segment.startedAt;
     } catch (e) {
       this.active.delete(recorder);

@@ -7,7 +7,7 @@ import {
   updateCharacteristicValue,
 } from 'munim-bluetooth';
 
-import { encodeLine, LineDecoder } from './framing';
+import { encodeLine, LineDecoder, MAX_GUEST_LINE_CHARS } from './framing';
 import { advertisedName, sameUuid, SERVICE, TO_GUESTS, TO_HOST } from './gatt';
 import { SerialSender } from './SerialSender';
 import type { Codec } from '../../logic/codec';
@@ -22,6 +22,7 @@ export class BleHost<In, Out> implements HostTransport<Out> {
   private readonly guests = new Set<string>();
   private readonly sender = new SerialSender();
   private unsubscribe: (() => void)[] = [];
+  private stopped = false;
 
   constructor(
     private readonly sessionId: string,
@@ -31,15 +32,17 @@ export class BleHost<In, Out> implements HostTransport<Out> {
   ) {}
 
   async start(): Promise<boolean> {
+    this.stopped = false;
     const allowed = await requestBluetoothPermission(['advertise', 'connect']);
-    if (!allowed) return false;
+    // Stopped while the permission prompt was up: nothing started yet
+    if (!allowed || this.stopped) return false;
 
     this.unsubscribe = [
       addEventListener('peripheralWriteRequest', (request) => {
         if (!sameUuid(request.characteristicUUID, TO_HOST)) return;
         let decoder = this.decoders.get(request.centralId);
         if (!decoder) {
-          decoder = new LineDecoder();
+          decoder = new LineDecoder(MAX_GUEST_LINE_CHARS);
           this.decoders.set(request.centralId, decoder);
         }
         for (const line of decoder.push(request.value)) {
@@ -81,6 +84,7 @@ export class BleHost<In, Out> implements HostTransport<Out> {
   }
 
   stop() {
+    this.stopped = true;
     stopAdvertising();
     for (const off of this.unsubscribe) off();
     this.unsubscribe = [];

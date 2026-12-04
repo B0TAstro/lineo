@@ -89,10 +89,16 @@ export class SessionGuest {
 
     const bluetooth = this.create.bluetooth(codec, this.callbacks('bluetooth'));
     this.links.bluetooth = bluetooth;
-    bluetooth.start().catch((e) => {
-      console.warn('BLE guest', e);
-      this.setStatus('bluetooth', 'lost');
-    });
+    bluetooth
+      .start()
+      .then((started) => {
+        // Permission refused or no Bluetooth: lost, not searching forever
+        if (!started && this.links.bluetooth === bluetooth) this.setStatus('bluetooth', 'lost');
+      })
+      .catch((e) => {
+        console.warn('BLE guest', e);
+        this.setStatus('bluetooth', 'lost');
+      });
     // From the start, even with no address: the host may be found by its mDNS name
     this.openWifi(this.wifiHint);
     this.timer = setInterval(() => this.judge(), JUDGE_EVERY_MS);
