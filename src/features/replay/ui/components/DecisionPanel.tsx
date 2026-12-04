@@ -4,7 +4,17 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import { IconButton } from '@/shared/ui/IconButton';
-import { colors, fonts, radius } from '@/shared/ui/theme';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
+import {
+  colors,
+  fonts,
+  hairline,
+  opacity,
+  radius,
+  radiusSmall,
+  space,
+  type,
+} from '@/shared/ui/theme';
 import type { SideId } from '@/sports/tennis';
 
 import type { ReplayOutcome } from '../../logic/outcome';
@@ -55,7 +65,9 @@ export function DecisionPanel({
   return (
     <ScrollView contentContainerStyle={styles.panel}>
       <View style={styles.head}>
-        <Text style={styles.section}>Point contesté</Text>
+        <SectionLabel tone="accent" small>
+          Point contesté
+        </SectionLabel>
         <IconButton
           icon="panelClose"
           label="Fermer la décision"
@@ -131,37 +143,35 @@ function Option({
 }
 
 const styles = StyleSheet.create({
-  panel: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 16, gap: 4 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  section: {
-    fontFamily: fonts.medium,
-    fontSize: 11,
-    letterSpacing: 1.32,
-    textTransform: 'uppercase',
-    color: colors.accent,
+  panel: {
+    paddingHorizontal: space.m,
+    paddingTop: 6,
+    paddingBottom: space.m,
+    gap: space.xs,
   },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontFamily: fonts.light, fontSize: 24, letterSpacing: -0.24, color: colors.text },
-  hint: { fontFamily: fonts.light, fontSize: 12, lineHeight: 17, color: colors.textDim },
-  options: { gap: 8, marginTop: 14 },
+  hint: { ...type.caption, lineHeight: 17, color: colors.textDim },
+  options: { gap: space.s, marginTop: 14 },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: space.sm,
     height: 50,
     paddingLeft: 10,
-    paddingRight: 12,
+    paddingRight: space.sm,
     borderRadius: radius,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
+    borderWidth: hairline,
+    borderColor: colors.borderFaint,
     backgroundColor: colors.bg,
   },
-  pressed: { opacity: 0.6 },
+  pressed: { opacity: opacity.soft },
   badge: {
     width: 30,
     height: 30,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderRadius: radiusSmall,
+    borderWidth: hairline,
+    borderColor: colors.borderSoft,
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',

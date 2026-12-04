@@ -6,7 +6,17 @@ import { Icon, type IconName } from '@/shared/ui/Icon';
 import { fadeIn, scoreIn } from '@/shared/ui/motion';
 import { ServeDot } from '@/shared/ui/ServeDot';
 import { Tappable } from '@/shared/ui/Tappable';
-import { colors, fonts, type } from '@/shared/ui/theme';
+import {
+  colors,
+  fonts,
+  hairline,
+  opacity,
+  radiusSmall,
+  space,
+  touch,
+  touchMatch,
+  type,
+} from '@/shared/ui/theme';
 import {
   type MatchState,
   pointText,
@@ -23,6 +33,21 @@ export type PointControls = {
   canRemove: (side: SideId) => boolean;
   onAdd: (side: SideId) => void;
   onRemove: (side: SideId) => void;
+};
+
+/**
+ * The + and − are drawn small (30 pt) but touched as match buttons: 80 pt wide, 64 high. The zone
+ * grows away from the name, never into the other button (two gaps away at least), and down over
+ * the figures: above it is the status pill, which a + must never take
+ */
+const POINT_BUTTON = 30;
+const NAME_GAP = 10;
+const SLOP_IN = NAME_GAP;
+const SLOP_OUT = touchMatch - POINT_BUTTON - SLOP_IN;
+const SLOP_DOWN = touch - POINT_BUTTON;
+const SLOP = {
+  minus: { top: 0, bottom: SLOP_DOWN, left: SLOP_OUT, right: SLOP_IN },
+  plus: { top: 0, bottom: SLOP_DOWN, left: SLOP_IN, right: SLOP_OUT },
 };
 
 /** The match screen's score: the points, readable from a distance, and the games of every set */
@@ -53,7 +78,8 @@ export const ScoreDisplay = memo(function ScoreDisplay({
             disabled={!controls.canRemove(id)}
             onPress={() => controls.onRemove(id)}
           />
-          <View style={styles.name}>
+          {/* Under the touch zones of the + and −: the name, the players and the figure let it through */}
+          <View style={styles.name} pointerEvents="none">
             {serving && !players && (
               <Animated.View entering={fadeIn}>
                 <ServeDot size={10} />
@@ -71,7 +97,7 @@ export const ScoreDisplay = memo(function ScoreDisplay({
           />
         </View>
         {players && (
-          <View style={styles.players}>
+          <View style={styles.players} pointerEvents="none">
             {players.map((player, i) => (
               <View key={player.id} style={styles.player}>
                 {serving && i === server && (
@@ -93,6 +119,7 @@ export const ScoreDisplay = memo(function ScoreDisplay({
         <Animated.Text
           key={pointText(state, id)}
           entering={scoreIn}
+          pointerEvents="none"
           style={styles.point}
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -160,7 +187,7 @@ function PointButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={10}
+      hitSlop={icon === 'minus' ? SLOP.minus : SLOP.plus}
       style={[
         styles.pointButton,
         icon === 'minus' && styles.pointButtonMinus,
@@ -176,8 +203,18 @@ function PointButton({
 const styles = StyleSheet.create({
   board: { flexDirection: 'row', alignItems: 'flex-start' },
   side: { flex: 1, alignItems: 'center' },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  name: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 180 },
+  // A touch zone is only reached inside its parent: the row's box holds the zones of its buttons,
+  // without moving anything
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: NAME_GAP,
+    paddingHorizontal: SLOP_OUT,
+    marginHorizontal: -SLOP_OUT,
+    paddingBottom: SLOP_DOWN,
+    marginBottom: -SLOP_DOWN,
+  },
+  name: { flexDirection: 'row', alignItems: 'center', gap: space.s, maxWidth: 180 },
   nameText: {
     fontFamily: fonts.medium,
     fontSize: 20,
@@ -185,9 +222,9 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: colors.text,
   },
-  players: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
-  player: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  playersText: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim },
+  players: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs },
+  player: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  playersText: { ...type.caption, color: colors.textDim },
   playerServing: { color: colors.text },
   // iOS takes the negative letter spacing off after the last digit too: the box comes out
   // narrower than the digit and crops its right edge. The padding gives that width back
@@ -198,27 +235,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: -type.score.letterSpacing,
   },
   pointButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    borderWidth: 1,
+    width: POINT_BUTTON,
+    height: POINT_BUTTON,
+    borderRadius: radiusSmall,
+    borderWidth: hairline,
     borderColor: 'rgba(255,255,255,0.22)',
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pointButtonMinus: { opacity: 0.7 },
-  pointButtonDim: { opacity: 0.3 },
+  pointButtonDim: { opacity: opacity.faint },
   sets: { alignItems: 'center', gap: 2, paddingTop: 46 },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   games: {
     fontFamily: fonts.regular,
     fontSize: 40,
-    color: 'rgba(255,255,255,0.4)',
+    color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
   gamesLive: { color: colors.text },
-  dot: { fontFamily: fonts.regular, fontSize: 32, color: 'rgba(255,255,255,0.25)' },
+  dot: { fontFamily: fonts.regular, fontSize: 32, color: colors.faint },
   setLabel: {
     ...type.section,
     letterSpacing: 1.82,

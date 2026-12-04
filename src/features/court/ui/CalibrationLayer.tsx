@@ -6,7 +6,17 @@ import Svg, { Line, Polygon, Polyline } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { IconButton } from '@/shared/ui/IconButton';
-import { colors, fonts, type } from '@/shared/ui/theme';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
+import {
+  colors,
+  fonts,
+  hairline,
+  opacity,
+  radiusPill,
+  space,
+  touch,
+  type,
+} from '@/shared/ui/theme';
 
 import { CourtLinesOverlay, PICTURE_16_9 } from './CourtLinesOverlay';
 import { type Calibration, courtGeometry, type CourtGeometry } from '../logic/courtGeometry';
@@ -23,6 +33,9 @@ const ZOOM = 3;
 /** The loupe sits beside the point, up and to the left: the finger hides what is under it */
 const LOUPE_GAP = 16;
 const POINT = 26;
+/** A pill is 40 pt high: touched 64 pt high. Its sides are left alone, the next pill is 8 pt away */
+const PILL = 40;
+const PILL_SLOP = { top: (touch - PILL) / 2, bottom: (touch - PILL) / 2, left: 0, right: 0 };
 
 /**
  * Placing the court, full screen over the live camera image (design: Match · Calibrer). The image
@@ -145,7 +158,9 @@ export function CalibrationLayer({
       </View>
       <View pointerEvents="none" style={[styles.instructionRow, { top: insets.top + 18 }]}>
         <View style={styles.instruction}>
-          <Text style={styles.instructionTitle}>Calibrage manuel</Text>
+          <SectionLabel tone="accent" small>
+            Calibrage manuel
+          </SectionLabel>
           <View style={styles.divider} />
           <Text style={styles.instructionText}>
             {points.length < 4
@@ -325,7 +340,7 @@ function Pill({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: disabled ?? false }}
-      hitSlop={8}
+      hitSlop={PILL_SLOP}
       style={({ pressed }) => [
         styles.pill,
         primary && styles.pillPrimary,
@@ -360,8 +375,6 @@ const clamp = ({ x, y }: Point): Point => ({
   y: Math.min(Math.max(y, 0), 1),
 });
 
-const overlay = 'rgba(10,10,10,0.72)';
-
 const styles = StyleSheet.create({
   point: {
     position: 'absolute',
@@ -383,13 +396,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: overlay,
+    paddingVertical: space.s,
+    borderRadius: radiusPill,
+    backgroundColor: colors.overlay,
   },
-  instructionTitle: { ...type.section, fontSize: 11, color: colors.accent },
-  divider: { width: 1, height: 14, backgroundColor: 'rgba(255,255,255,0.25)' },
-  instructionText: { fontFamily: fonts.regular, fontSize: 13, color: colors.text },
+  divider: { width: hairline, height: 14, backgroundColor: colors.faint },
+  instructionText: { ...type.small, color: colors.text },
   count: { fontFamily: fonts.medium, fontSize: 13, color: colors.accent },
   bottom: {
     position: 'absolute',
@@ -399,20 +411,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    // Room above the pills for their touch zone: a zone is only reached inside its parent
+    paddingTop: (touch - PILL) / 2,
   },
-  actions: { flexDirection: 'row', gap: 8 },
+  actions: {
+    flexDirection: 'row',
+    gap: space.s,
+    paddingVertical: (touch - PILL) / 2,
+    marginVertical: -(touch - PILL) / 2,
+  },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 40,
+    height: PILL,
     paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: overlay,
+    borderRadius: radiusPill,
+    backgroundColor: colors.overlay,
   },
   pillPrimary: { backgroundColor: colors.accent },
-  pillDisabled: { opacity: 0.4 },
-  pressed: { opacity: 0.6 },
+  pillDisabled: { opacity: opacity.dim },
+  pressed: { opacity: opacity.soft },
   pillText: { fontFamily: fonts.medium, fontSize: 14, color: colors.text },
   pillTextPrimary: { color: colors.onAccent },
   loupe: {

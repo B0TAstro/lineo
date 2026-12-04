@@ -10,7 +10,11 @@ import {
 } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { motion } from './motion';
+
 const MAX_SCALE = 6;
+/** Back to the whole picture */
+const RESET = { duration: motion.base };
 
 /**
  * Pinch to zoom, drag to pan while zoomed, double tap to reset. Runs on the UI thread. A single
@@ -31,8 +35,8 @@ export function ZoomableView({ children, onTap }: { children: ReactNode; onTap?:
     onDeactivate: () => {
       savedScale.value = scale.value;
       if (scale.value === 1) {
-        translateX.value = withTiming(0);
-        translateY.value = withTiming(0);
+        translateX.value = withTiming(0, RESET);
+        translateY.value = withTiming(0, RESET);
         savedX.value = 0;
         savedY.value = 0;
       }
@@ -56,9 +60,9 @@ export function ZoomableView({ children, onTap }: { children: ReactNode; onTap?:
   const doubleTap = useTapGesture({
     numberOfTaps: 2,
     onActivate: () => {
-      scale.value = withTiming(1);
-      translateX.value = withTiming(0);
-      translateY.value = withTiming(0);
+      scale.value = withTiming(1, RESET);
+      translateX.value = withTiming(0, RESET);
+      translateY.value = withTiming(0, RESET);
       savedScale.value = 1;
       savedX.value = 0;
       savedY.value = 0;

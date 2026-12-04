@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { borderWidth, colors } from './theme';
+import { borderWidth, colors, space } from './theme';
 
 /** On / off (Figma Toggle): lemon with a black knob on the right when on */
 export function Toggle({
@@ -32,13 +32,13 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: space.xs,
   },
   trackOn: { backgroundColor: colors.accent, alignItems: 'flex-end' },
   trackOff: {
     backgroundColor: colors.card,
     borderWidth,
-    borderColor: 'rgba(255,255,255,0.25)',
+    borderColor: colors.faint,
     alignItems: 'flex-start',
     paddingHorizontal: 2.5,
   },

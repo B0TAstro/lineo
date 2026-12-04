@@ -6,10 +6,11 @@ import { Camera, useCameraPermission } from 'react-native-vision-camera';
 
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
-import { IconButton } from '@/shared/ui/IconButton';
+import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { ScreenTitle } from '@/shared/ui/ScreenTitle';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
 import { TextField } from '@/shared/ui/TextField';
-import { colors, fonts, radiusCard, space, type } from '@/shared/ui/theme';
+import { colors, fonts, hairline, radiusCard, space, type } from '@/shared/ui/theme';
 
 import ScanCorner from '../../../../assets/images/scan-corner.svg';
 import { useGuestJoin } from '../useGuestJoin';
@@ -32,9 +33,7 @@ export function JoinSessionScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
-        <IconButton icon="close" label="Fermer" variant="plain" onPress={() => router.back()} />
-      </View>
+      <ScreenHeader close={{ onPress: () => router.back() }} />
       <View style={styles.content}>
         <ScreenTitle section="Session" title="Rejoindre" />
 
@@ -63,7 +62,7 @@ export function JoinSessionScreen() {
         {qr.invalid && <Text style={styles.invalid}>Ce n’est pas un code de session Lineo.</Text>}
 
         <View style={styles.field}>
-          <Text style={styles.label}>Ou saisissez la phrase de session</Text>
+          <SectionLabel>Ou saisissez la phrase de session</SectionLabel>
           <TextField
             value={byPhrase.phrase}
             onChangeText={byPhrase.setPhrase}
@@ -100,22 +99,20 @@ const CORNERS = [
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', paddingHorizontal: 12 },
   content: { flex: 1, paddingHorizontal: space.l, paddingTop: space.l, gap: space.l },
   scanner: {
     height: 320,
     borderRadius: radiusCard,
-    borderWidth: 1,
+    borderWidth: hairline,
     borderColor: colors.divider,
     backgroundColor: colors.card,
     overflow: 'hidden',
   },
   placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 },
-  aim: { fontFamily: fonts.light, fontSize: 16, color: 'rgba(255,255,255,0.8)' },
+  aim: { ...type.body, color: colors.textBright },
   corner: { position: 'absolute' },
   invalid: { fontFamily: fonts.light, fontSize: 15, color: colors.text },
-  field: { gap: 12 },
-  label: { ...type.section, color: colors.textDim },
-  hint: { fontFamily: fonts.light, fontSize: 14, lineHeight: 21, color: colors.textSoft },
+  field: { gap: space.sm },
+  hint: { ...type.hint, color: colors.textSoft },
   footer: { paddingHorizontal: space.l, paddingBottom: space.l },
 });

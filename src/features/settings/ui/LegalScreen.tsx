@@ -3,10 +3,11 @@ import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { IconButton } from '@/shared/ui/IconButton';
 import { fadeIn, fadeOut } from '@/shared/ui/motion';
+import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { ScreenTitle } from '@/shared/ui/ScreenTitle';
-import { colors, fonts, space, type } from '@/shared/ui/theme';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
+import { colors, space, type } from '@/shared/ui/theme';
 
 import type { LegalText } from '../logic/legal';
 
@@ -33,17 +34,15 @@ export function LegalScreen({ text, onClose }: { text: LegalText; onClose: () =>
       accessibilityViewIsModal
     >
       <SafeAreaView style={styles.screen}>
-        <View style={styles.header}>
-          <IconButton icon="back" label="Retour aux paramètres" variant="plain" onPress={onClose} />
-        </View>
+        <ScreenHeader back={{ label: 'Retour aux paramètres', onPress: onClose }} />
         <ScrollView contentContainerStyle={styles.content}>
           <ScreenTitle section="Lineo" title={text.title} />
           <Text style={styles.updated}>{text.updated}</Text>
           {text.sections.map((section) => (
             <View key={section.heading} style={styles.section}>
-              <Text style={styles.heading} accessibilityRole="header">
+              <SectionLabel tone="accent" accessibilityRole="header">
                 {section.heading}
-              </Text>
+              </SectionLabel>
               {section.paragraphs.map((paragraph, i) => (
                 <Text key={i} style={styles.paragraph}>
                   {paragraph}
@@ -60,10 +59,13 @@ export function LegalScreen({ text, onClose }: { text: LegalText; onClose: () =>
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: colors.bg },
   screen: { flex: 1 },
-  header: { flexDirection: 'row', paddingHorizontal: 12 },
-  content: { paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: 48, gap: space.l },
-  updated: { fontFamily: fonts.light, fontSize: 13, color: colors.textDim, marginTop: -space.m },
+  content: {
+    paddingHorizontal: space.l,
+    paddingTop: space.l,
+    paddingBottom: space.xxl,
+    gap: space.l,
+  },
+  updated: { ...type.detail, color: colors.textDim, marginTop: -space.m },
   section: { gap: space.s },
-  heading: { ...type.section, color: colors.accent },
   paragraph: { ...type.body, lineHeight: 24, color: colors.text },
 });

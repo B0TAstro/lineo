@@ -5,11 +5,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSettings } from '@/features/settings';
 import { Button } from '@/shared/ui/Button';
+import { Card } from '@/shared/ui/Card';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { IconButton } from '@/shared/ui/IconButton';
 import { Logo } from '@/shared/ui/Logo';
 import { rise } from '@/shared/ui/motion';
-import { colors, fonts, radiusCard, space, type } from '@/shared/ui/theme';
+import { colors, fonts, hairline, space, type } from '@/shared/ui/theme';
 
 import { WelcomeScreen } from './WelcomeScreen';
 
@@ -54,7 +55,7 @@ export function HomeScreen() {
       </Animated.View>
 
       <View style={styles.spaceAbove} />
-      <View style={styles.card}>
+      <Card large>
         {TIPS.map((tip, i) => (
           <Animated.View
             key={tip.icon}
@@ -70,7 +71,7 @@ export function HomeScreen() {
             </View>
           </Animated.View>
         ))}
-      </View>
+      </Card>
       <View style={styles.spaceBelow} />
 
       <Animated.View entering={rise(TIPS.length + 1)} style={styles.actions}>
@@ -93,21 +94,13 @@ const styles = StyleSheet.create({
   // Figma keeps more air above the card than below it
   spaceAbove: { flex: 2.3 },
   spaceBelow: { flex: 1 },
-  card: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radiusCard,
-    paddingHorizontal: 18,
-    paddingVertical: 6,
-  },
-  tip: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
-  tipLine: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+  tip: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: space.sm },
+  tipLine: { borderBottomWidth: hairline, borderBottomColor: colors.divider },
   tipIcon: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    borderWidth: 1,
+    borderWidth: hairline,
     borderColor: colors.borderFaint,
     alignItems: 'center',
     justifyContent: 'center',
@@ -116,5 +109,5 @@ const styles = StyleSheet.create({
   tipText: { flex: 1, gap: 2 },
   tipTitle: { fontFamily: fonts.medium, fontSize: 17, color: colors.text },
   tipBody: { fontFamily: fonts.light, fontSize: 14, lineHeight: 20, color: colors.textSoft },
-  actions: { gap: 12, marginBottom: space.l },
+  actions: { gap: space.sm, marginBottom: space.l },
 });

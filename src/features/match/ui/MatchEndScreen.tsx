@@ -5,10 +5,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { VarSummary } from '@/features/replay';
 import { Button } from '@/shared/ui/Button';
+import { Card } from '@/shared/ui/Card';
 import { Icon } from '@/shared/ui/Icon';
 import { fadeIn, rise } from '@/shared/ui/motion';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
 import { ServeDot } from '@/shared/ui/ServeDot';
-import { colors, fonts, radius, space, type } from '@/shared/ui/theme';
+import { colors, fonts, hairline, radius, space, type } from '@/shared/ui/theme';
 import {
   type MatchState,
   type SetScore,
@@ -97,7 +99,7 @@ export function MatchEndScreen({
       <View style={styles.columns}>
         <View style={styles.left}>
           <Animated.View entering={rise(0)}>
-            <Text style={styles.section}>Match terminé</Text>
+            <SectionLabel tone="accent">Match terminé</SectionLabel>
             <Text style={styles.title} numberOfLines={1}>
               {sideName(state, winner)} gagne
             </Text>
@@ -120,7 +122,7 @@ export function MatchEndScreen({
         </View>
 
         <Animated.View entering={rise(2)} style={styles.right}>
-          <View style={styles.card}>
+          <Card>
             <Figure label="Durée" value={duration(durationMs)} />
             <Figure label="Points revus au VAR" value={String(vars.reviewed)} />
             <Figure
@@ -129,7 +131,7 @@ export function MatchEndScreen({
               accent
               last
             />
-          </View>
+          </Card>
           {/* Every + and − tapped by hand, only when there were some: 3 lines, the rest scrolls */}
           {handPoints.length > 0 && (
             <View style={styles.handBlock}>
@@ -223,10 +225,9 @@ const styles = StyleSheet.create({
     minHeight: 0,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 48,
+    gap: space.xxl,
   },
   left: { flex: 1, maxWidth: 400 },
-  section: { ...type.section, color: colors.accent },
   title: { fontFamily: fonts.light, fontSize: 40, letterSpacing: -0.8, color: colors.text },
   subtitle: { fontFamily: fonts.light, fontSize: 15, color: colors.textDim },
   table: { marginTop: 18 },
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   nameLost: { color: 'rgba(255,255,255,0.5)' },
-  players: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim, marginTop: 2 },
+  players: { ...type.caption, color: colors.textDim, marginTop: 2 },
   games: {
     width: 66,
     textAlign: 'center',
@@ -257,29 +258,21 @@ const styles = StyleSheet.create({
   setLabel: {
     width: 66,
     textAlign: 'center',
-    fontFamily: fonts.light,
-    fontSize: 12,
+    ...type.caption,
     color: colors.textDim,
   },
-  right: { width: 278, gap: 12 },
-  card: {
-    paddingHorizontal: 16,
-    borderRadius: radius,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    backgroundColor: colors.card,
-  },
+  right: { width: 278, gap: space.sm },
   figure: {
     height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  figureLine: { borderBottomWidth: 1, borderBottomColor: colors.divider },
-  figureLabel: { fontFamily: fonts.light, fontSize: 13, color: colors.textDim },
+  figureLine: { borderBottomWidth: hairline, borderBottomColor: colors.divider },
+  figureLabel: { ...type.detail, color: colors.textDim },
   figureValue: { fontFamily: fonts.light, fontSize: 20, color: colors.text },
   figureAccent: { color: colors.accent },
-  caption: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim },
+  caption: { ...type.caption, color: colors.textDim },
   handBlock: { gap: 6 },
   // 3 lines of 20, 6 apart: the rest scrolls
   hand: { maxHeight: 3 * HAND_LINE + 2 * HAND_GAP, flexGrow: 0 },
@@ -293,9 +286,9 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   handRemoved: { color: colors.warning },
-  handName: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: colors.text },
-  handDetail: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim },
-  footer: { flexDirection: 'row', gap: 48, marginTop: space.m },
+  handName: { flex: 1, ...type.small, color: colors.text },
+  handDetail: { ...type.caption, color: colors.textDim },
+  footer: { flexDirection: 'row', gap: space.xxl, marginTop: space.m },
   deleted: {
     flex: 1,
     maxWidth: 436,
@@ -305,7 +298,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingLeft: space.m,
     borderRadius: radius,
-    borderWidth: 1,
+    borderWidth: hairline,
     borderColor: colors.divider,
     backgroundColor: colors.card,
   },

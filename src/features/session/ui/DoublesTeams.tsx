@@ -1,8 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '@/shared/ui/Chip';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
 import { TextField } from '@/shared/ui/TextField';
-import { colors, fonts, space, type } from '@/shared/ui/theme';
+import { colors, fonts, space } from '@/shared/ui/theme';
 
 /**
  * A doubles session as it is being set: the two team names, who plays in which, and who serves
@@ -81,7 +82,7 @@ export function DoublesTeams({
   return (
     <View style={styles.fields}>
       <View style={styles.field}>
-        <Text style={styles.label}>Équipes</Text>
+        <SectionLabel>Équipes</SectionLabel>
         <View style={styles.row}>
           {(['A', 'B'] as const).map((team) => (
             <TextField
@@ -99,7 +100,7 @@ export function DoublesTeams({
       </View>
 
       <View style={styles.field}>
-        <Text style={styles.label}>Joueurs</Text>
+        <SectionLabel>Joueurs</SectionLabel>
         <View style={styles.players}>
           {draft.players.map((player, i) => (
             <View key={i} style={styles.player}>
@@ -128,7 +129,7 @@ export function DoublesTeams({
       </View>
 
       <View style={styles.field}>
-        <Text style={styles.label}>Premier serveur</Text>
+        <SectionLabel>Premier serveur</SectionLabel>
         <View style={styles.servers}>
           {draft.players.map((_, i) => (
             <Chip
@@ -144,9 +145,9 @@ export function DoublesTeams({
       </View>
 
       <View style={styles.field}>
-        <Text style={styles.label}>
+        <SectionLabel>
           Premier serveur · {draft.teams[otherTeam] || `Équipe ${otherTeam}`}
-        </Text>
+        </SectionLabel>
         <View style={styles.servers}>
           {members(draft, otherTeam).map((i) => (
             <Chip
@@ -166,9 +167,8 @@ export function DoublesTeams({
 
 const styles = StyleSheet.create({
   fields: { gap: 20 },
-  field: { gap: 12 },
-  label: { ...type.section, color: colors.textDim },
-  row: { flexDirection: 'row', gap: 12 },
+  field: { gap: space.sm },
+  row: { flexDirection: 'row', gap: space.sm },
   input: { flex: 1, height: 52, fontFamily: fonts.regular },
   players: { gap: space.s },
   player: { flexDirection: 'row', alignItems: 'center', gap: 10 },

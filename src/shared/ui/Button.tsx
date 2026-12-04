@@ -1,8 +1,8 @@
-import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { type Insets, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
 import { Tappable } from './Tappable';
-import { borderWidth, colors, fonts, radius, touch, type } from './theme';
+import { borderWidth, colors, fonts, opacity, radius, space, touch, type } from './theme';
 
 type Variant = 'primary' | 'secondary' | 'var' | 'ghost';
 
@@ -13,6 +13,7 @@ export function Button({
   onPress,
   variant = 'primary',
   disabled,
+  hitSlop,
   style,
 }: {
   label: string;
@@ -20,6 +21,8 @@ export function Button({
   onPress: () => void;
   variant?: Variant;
   disabled?: boolean;
+  /** A button drawn smaller than its touch zone (the match's bar) */
+  hitSlop?: Insets;
   style?: ViewStyle;
 }) {
   const onAccent = variant === 'primary' || variant === 'var';
@@ -30,6 +33,7 @@ export function Button({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
+      {...(hitSlop && { hitSlop })}
       style={[styles.base, styles[variant], disabled && styles.dim, style]}
       pressedStyle={styles.dim}
     >
@@ -53,8 +57,8 @@ const styles = StyleSheet.create({
   secondary: { borderWidth, borderColor: colors.borderStrong },
   var: { backgroundColor: colors.accent },
   ghost: { backgroundColor: colors.card, borderWidth, borderColor: colors.borderFaint },
-  dim: { opacity: 0.4 },
-  content: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dim: { opacity: opacity.dim },
+  content: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   label: { ...type.button, textAlign: 'center' },
   labelVar: { fontFamily: fonts.semibold },
 });

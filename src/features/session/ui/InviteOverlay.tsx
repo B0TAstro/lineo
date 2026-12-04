@@ -5,8 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconButton } from '@/shared/ui/IconButton';
 import { QrCode } from '@/shared/ui/QrCode';
 import { ScreenTitle } from '@/shared/ui/ScreenTitle';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
 import { type LinkState, StatusDot } from '@/shared/ui/StatusDot';
-import { colors, fonts, radius, space, type } from '@/shared/ui/theme';
+import { colors, fonts, hairline, overlayMargin, radius, space, type } from '@/shared/ui/theme';
 
 import { buildJoinLink } from '../logic/joinLink';
 
@@ -54,7 +55,7 @@ export const InviteOverlay = memo(function InviteOverlay({
           </Text>
           {phrase !== undefined && (
             <View style={styles.phraseBlock}>
-              <Text style={styles.label}>Ou saisissez la phrase</Text>
+              <SectionLabel>Ou saisissez la phrase</SectionLabel>
               <View style={styles.phrase}>
                 <Text style={styles.phraseText} selectable>
                   {phrase}
@@ -91,21 +92,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 36,
-    gap: 48,
+    paddingHorizontal: overlayMargin,
+    gap: space.xxl,
   },
   text: { flex: 1, maxWidth: 420, alignSelf: 'stretch', paddingTop: space.m },
-  body: { paddingHorizontal: 12, paddingTop: space.l, gap: space.m },
+  body: { paddingHorizontal: space.sm, paddingTop: space.l, gap: space.m },
   how: { fontFamily: fonts.light, fontSize: 15, lineHeight: 22, color: 'rgba(255,255,255,0.7)' },
   phraseBlock: { gap: space.s, marginTop: space.s },
-  label: { ...type.section, color: colors.textDim },
   phrase: {
     height: 56,
     justifyContent: 'center',
     paddingHorizontal: 20,
     borderRadius: radius,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderWidth: hairline,
+    borderColor: colors.borderSoft,
     backgroundColor: colors.card,
   },
   phraseText: {
@@ -116,6 +116,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.s, marginTop: space.s },
-  statusText: { fontFamily: fonts.light, fontSize: 13, color: colors.textDim },
+  statusText: { ...type.detail, color: colors.textDim },
   card: { backgroundColor: colors.text, borderRadius: 20, padding: CARD_PADDING },
 });

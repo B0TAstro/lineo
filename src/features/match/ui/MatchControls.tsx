@@ -3,6 +3,15 @@ import { StyleSheet, View } from 'react-native';
 
 import type { MatchEvent, MatchView } from '@/features/session';
 import { Button } from '@/shared/ui/Button';
+import { space, touchMatch } from '@/shared/ui/theme';
+
+/**
+ * Drawn 60 pt high (the score above needs the room on a short landscape screen), touched 80 pt high
+ * as a match button: the bar's box grows by the difference, above and below, without moving it
+ */
+const HEIGHT = 60;
+const REACH = (touchMatch - HEIGHT) / 2;
+const SLOP = { top: REACH, bottom: REACH };
 
 /**
  * The bar under the score: Quitter, Pause and VAR. The points themselves are the + and − next to
@@ -27,12 +36,20 @@ export const MatchControls = memo(function MatchControls({
 }) {
   return (
     <View style={styles.bar}>
-      <Button label="Quitter" icon="exit" variant="ghost" onPress={onLeave} style={styles.small} />
+      <Button
+        label="Quitter"
+        icon="exit"
+        variant="ghost"
+        onPress={onLeave}
+        hitSlop={SLOP}
+        style={styles.small}
+      />
       <Button
         label={paused ? 'Reprendre' : 'Pause'}
         icon={paused ? 'play' : 'pause'}
         variant="ghost"
         onPress={onTogglePause}
+        hitSlop={SLOP}
         style={styles.small}
       />
       <Button
@@ -41,6 +58,7 @@ export const MatchControls = memo(function MatchControls({
         variant="var"
         onPress={() => dispatch({ type: 'var-opened' })}
         disabled={view.varOpen}
+        hitSlop={SLOP}
         style={styles.var}
       />
     </View>
@@ -48,7 +66,14 @@ export const MatchControls = memo(function MatchControls({
 });
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  small: { width: 170, minHeight: 60 },
-  var: { flex: 1, minHeight: 60 },
+  // A touch zone is only reached inside its parent: the bar holds the zones of its buttons
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingVertical: REACH,
+    marginVertical: -REACH,
+  },
+  small: { width: 170, minHeight: HEIGHT },
+  var: { flex: 1, minHeight: HEIGHT },
 });

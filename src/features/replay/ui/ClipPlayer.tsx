@@ -22,8 +22,8 @@ import { stopBeforePeak, useSoundPeaks } from '@/features/sound-peaks';
 import { Store } from '@/shared/lib/Store';
 import { toUri } from '@/shared/native/files';
 import { Fade } from '@/shared/ui/Fade';
-import { fadeIn } from '@/shared/ui/motion';
-import { colors, fonts } from '@/shared/ui/theme';
+import { fadeIn, motion } from '@/shared/ui/motion';
+import { colors, fonts, space } from '@/shared/ui/theme';
 import { ZoomableView } from '@/shared/ui/ZoomableView';
 import { formatOf, type Terrain } from '@/sports/tennis';
 
@@ -213,7 +213,7 @@ export function ClipPlayer({
     action();
   };
   const chromeStyle = useAnimatedStyle(
-    () => ({ opacity: withTiming(chrome.visible ? 1 : 0, { duration: 200 }) }),
+    () => ({ opacity: withTiming(chrome.visible ? 1 : 0, { duration: motion.chrome }) }),
     [chrome.visible],
   );
 
@@ -331,9 +331,9 @@ export function ClipPlayer({
             style={[
               styles.top,
               {
-                top: insets.top + 16,
-                left: insets.left + 24,
-                right: (panelShown ? 0 : insets.right) + 24,
+                top: insets.top + space.m,
+                left: insets.left + space.l,
+                right: (panelShown ? 0 : insets.right) + space.l,
               },
             ]}
             pointerEvents="box-none"
@@ -353,9 +353,9 @@ export function ClipPlayer({
             style={[
               styles.bottom,
               {
-                bottom: insets.bottom + 16,
-                left: insets.left + 24,
-                right: (panelShown ? 0 : insets.right) + 24,
+                bottom: insets.bottom + space.m,
+                left: insets.left + space.l,
+                right: (panelShown ? 0 : insets.right) + space.l,
               },
             ]}
             pointerEvents="box-none"
@@ -386,7 +386,7 @@ export function ClipPlayer({
             or off. Stays over the video, the controls fade without it */}
         {assistedReading && (ball.on || ball.done) && (
           <View
-            style={[styles.reading, { top: insets.top + 72, left: insets.left + 24 }]}
+            style={[styles.reading, { top: insets.top + 72, left: insets.left + space.l }]}
             pointerEvents="box-none"
           >
             <AssistedReading
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
   },
   stage: { flex: 1 },
   hidden: { opacity: 0 },
-  hud: { position: 'absolute', left: 0, paddingLeft: 24 },
+  hud: { position: 'absolute', left: 0, paddingLeft: space.l },
   reading: { position: 'absolute' },
   fadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 96 },
   fadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 110 },
@@ -440,10 +440,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bottom: { position: 'absolute', gap: 8 },
+  bottom: { position: 'absolute', gap: space.s },
   bottomRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   panel: { flex: 1, backgroundColor: colors.card },
-  emptyTop: { paddingRight: 24 },
+  emptyTop: { paddingRight: space.l },
   emptyText: {
     fontFamily: fonts.light,
     fontSize: 20,

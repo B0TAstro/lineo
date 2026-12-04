@@ -6,11 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
-import { IconButton } from '@/shared/ui/IconButton';
 import { resize, slideIn } from '@/shared/ui/motion';
+import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { ScreenTitle } from '@/shared/ui/ScreenTitle';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
 import { TextField } from '@/shared/ui/TextField';
-import { colors, fonts, space, type } from '@/shared/ui/theme';
+import { colors, space, type } from '@/shared/ui/theme';
 import { DEFAULT_FORM, type SetupForm } from '@/sports/tennis';
 
 import { newSession } from '../newSession';
@@ -65,10 +66,7 @@ export function CreateSessionScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
-        <IconButton icon="back" label="Retour" variant="plain" onPress={back} />
-        <IconButton icon="close" label="Fermer" variant="plain" onPress={() => router.back()} />
-      </View>
+      <ScreenHeader back={{ onPress: back }} close={{ onPress: () => router.back() }} />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ScreenTitle
@@ -228,7 +226,7 @@ function toForm(form: SetupForm, format: Format, doubles: DoublesDraft): SetupFo
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <SectionLabel>{label}</SectionLabel>
       {children}
     </View>
   );
@@ -280,21 +278,19 @@ function Steps({ count, current }: { count: number; current: number }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 },
-  content: { paddingHorizontal: space.l, paddingTop: space.l, gap: 32 },
+  content: { paddingHorizontal: space.l, paddingTop: space.l, gap: space.xl },
   fields: { gap: space.l },
-  field: { gap: 12 },
-  label: { ...type.section, color: colors.textDim },
-  names: { gap: 12 },
-  choice: { flexDirection: 'row', gap: 12 },
+  field: { gap: space.sm },
+  names: { gap: space.sm },
+  choice: { flexDirection: 'row', gap: space.sm },
   choiceCompact: { gap: space.s },
-  hint: { fontFamily: fonts.light, fontSize: 14, lineHeight: 21, color: colors.textSoft },
-  footer: { paddingHorizontal: space.l, paddingBottom: space.l, gap: 32 },
+  hint: { ...type.hint, color: colors.textSoft },
+  footer: { paddingHorizontal: space.l, paddingBottom: space.l, gap: space.xl },
   steps: { flexDirection: 'row', justifyContent: 'center', gap: space.s },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)' },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.faint },
   dotDone: { backgroundColor: colors.textSoft },
   dotCurrent: { width: 20, backgroundColor: colors.accent },
-  buttons: { flexDirection: 'row', gap: 12 },
+  buttons: { flexDirection: 'row', gap: space.sm },
   backButton: { width: 112 },
   nextButton: { flex: 1 },
 });

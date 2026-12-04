@@ -2,7 +2,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/shared/ui/Icon';
 import { IconButton } from '@/shared/ui/IconButton';
-import { colors, fonts } from '@/shared/ui/theme';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
+import { colors, fonts, opacity, space, touch } from '@/shared/ui/theme';
+
+/** An arrow is its icon (24 pt): touched 64 pt around it */
+const ARROW_SLOP = (touch - 24) / 2;
 
 /** Which point is shown, and the arrows to the previous and next kept points */
 export type PointNav = {
@@ -32,9 +36,9 @@ export function PlayerTopBar({
       <View style={styles.point}>
         <Arrow icon="chevronLeft" label="Point précédent" onPress={point.onPrevious} />
         <View style={styles.pointText}>
-          <Text style={styles.section} numberOfLines={1}>
+          <SectionLabel tone="accent" small numberOfLines={1}>
             {point.section}
-          </Text>
+          </SectionLabel>
           <Text style={styles.title} numberOfLines={1}>
             {point.title}
           </Text>
@@ -79,7 +83,7 @@ function Arrow({
       disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={12}
+      hitSlop={ARROW_SLOP}
       style={!onPress && styles.dim}
     >
       <Icon name={icon} />
@@ -91,14 +95,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   point: { flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 1 },
   pointText: { alignItems: 'center', flexShrink: 1 },
-  section: {
-    fontFamily: fonts.medium,
-    fontSize: 11,
-    letterSpacing: 1.32,
-    textTransform: 'uppercase',
-    color: colors.accent,
-  },
   title: { fontFamily: fonts.regular, fontSize: 18, color: colors.text },
-  end: { minWidth: 44, flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
-  dim: { opacity: 0.3 },
+  end: { minWidth: 44, flexDirection: 'row', justifyContent: 'flex-end', gap: space.s },
+  dim: { opacity: opacity.faint },
 });

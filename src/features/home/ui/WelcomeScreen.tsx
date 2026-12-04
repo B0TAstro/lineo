@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { askCapturePermissions } from '@/features/recording';
 import { appSettings } from '@/features/settings';
 import { Button } from '@/shared/ui/Button';
+import { Card } from '@/shared/ui/Card';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { Logo } from '@/shared/ui/Logo';
 import { rise } from '@/shared/ui/motion';
-import { colors, fonts, radiusCard, space, type } from '@/shared/ui/theme';
+import { colors, fonts, hairline, space, type } from '@/shared/ui/theme';
 
 /** What the players agree to (GDPR): what is filmed, where it stays, what is kept */
 const PROMISES: { icon: IconName; text: string }[] = [
@@ -38,7 +39,7 @@ export function WelcomeScreen() {
         <Logo height={72} />
         <Text style={styles.title}>Avant de commencer</Text>
       </Animated.View>
-      <View style={styles.card}>
+      <Card large>
         {PROMISES.map((promise, i) => (
           <Animated.View
             key={promise.icon}
@@ -49,7 +50,7 @@ export function WelcomeScreen() {
             <Text style={styles.text}>{promise.text}</Text>
           </Animated.View>
         ))}
-      </View>
+      </Card>
       <Text style={styles.note}>
         Tous les joueurs filmés doivent être d’accord. L’app demande ensuite la caméra et le micro.
       </Text>
@@ -67,16 +68,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: space.l, gap: space.l },
   header: { alignItems: 'center', gap: space.m, marginTop: space.l },
   title: { ...type.title, color: colors.text },
-  card: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radiusCard,
-    paddingHorizontal: 18,
-    paddingVertical: 6,
-  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
-  rowLine: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+  rowLine: { borderBottomWidth: hairline, borderBottomColor: colors.divider },
   text: { flex: 1, fontFamily: fonts.light, fontSize: 15, lineHeight: 21, color: colors.text },
   note: { fontFamily: fonts.light, fontSize: 14, lineHeight: 20, color: colors.textSoft },
   button: { marginTop: 'auto', marginBottom: space.l },

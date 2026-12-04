@@ -22,6 +22,12 @@ export const motion = {
   base: 220,
   /** Between two blocks of a screen that enter one after the other */
   stagger: 60,
+  /** A new score figure */
+  score: 200,
+  /** The replay's controls, fading out over the video and back */
+  chrome: 200,
+  /** The camera image growing to the full screen to calibrate the court */
+  grow: 250,
 } as const;
 
 const ease = Easing.out(Easing.cubic);
@@ -45,7 +51,11 @@ export const fadeIn = FadeIn.duration(motion.base);
 export const fadeOut = FadeOut.duration(motion.fast);
 
 /** A new score figure: comes up from below, the old one simply goes */
-export const scoreIn = FadeInDown.duration(200).easing(ease);
+export const scoreIn = FadeInDown.duration(motion.score).easing(ease);
 
 /** A block that changes size or place: it moves there instead of jumping */
 export const resize = LinearTransition.duration(motion.base).easing(ease);
+
+/** The camera image growing to the full screen, then what comes over it once it has */
+export const grow = LinearTransition.duration(motion.grow);
+export const afterGrow = FadeIn.duration(motion.base).delay(motion.grow);

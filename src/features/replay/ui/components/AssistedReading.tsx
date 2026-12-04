@@ -5,11 +5,25 @@ import Svg, { Circle, Rect } from 'react-native-svg';
 import type { AssistedReading as Reading, BoundaryLine } from '@/features/court';
 import { Icon } from '@/shared/ui/Icon';
 import { fadeIn, resize } from '@/shared/ui/motion';
-import { colors, fonts } from '@/shared/ui/theme';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
+import {
+  colors,
+  fonts,
+  hairline,
+  radiusPill,
+  radiusSmall,
+  space,
+  touch,
+  type,
+} from '@/shared/ui/theme';
 
 /** Between 40 and 60 %, the reading says it cannot tell (design.md §5.7) */
 const UNSURE = { from: 0.4, to: 0.6 };
 const GAUGE = { width: 208, height: 14 };
+/** The close button is 28 pt: touched 64 pt around it */
+const CLOSE = 28;
+/** The folded reading, about 34 pt high: touched 64 pt high */
+const PILL_SLOP = { top: (touch - 34) / 2, bottom: (touch - 34) / 2 };
 
 const LINE: Record<BoundaryLine, string> = { sideline: 'de côté', baseline: 'de fond' };
 /** « 4 cm à l’extérieur »: beyond the line's outer edge, or short of it */
@@ -87,6 +101,7 @@ export function AssistedReading({
           onPress={onOpen}
           accessibilityRole="button"
           accessibilityLabel="Ouvrir la lecture assistée"
+          hitSlop={PILL_SLOP}
           style={styles.pill}
         >
           <Icon name="sparkle" size={16} color={colors.accent} />
@@ -103,12 +118,14 @@ export function AssistedReading({
     <Animated.View entering={fadeIn} layout={resize} style={styles.card}>
       <View style={styles.head}>
         <Icon name="sparkle" size={16} color={colors.accent} />
-        <Text style={styles.section}>Lecture assistée</Text>
+        <SectionLabel tone="accent" small style={styles.section}>
+          Lecture assistée
+        </SectionLabel>
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Masquer la lecture assistée"
-          hitSlop={8}
+          hitSlop={(touch - CLOSE) / 2}
           style={styles.close}
         >
           <Icon name="close" size={16} />
@@ -144,13 +161,13 @@ function Gauge({ share }: { share: number | undefined }) {
   const middle = width / 2;
   return (
     <Svg width={width} height={height}>
-      <Rect y={4} width={width} height={6} rx={3} fill="#FFFFFF" fillOpacity={0.15} />
+      <Rect y={4} width={width} height={6} rx={3} fill={colors.text} fillOpacity={0.15} />
       <Rect
         x={UNSURE.from * width}
         y={4}
         width={(UNSURE.to - UNSURE.from) * width}
         height={6}
-        fill="#FFFFFF"
+        fill={colors.text}
         fillOpacity={0.12}
       />
       {at !== undefined && (
@@ -182,54 +199,47 @@ function Figure({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   card: {
     width: 240,
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: space.s,
+    paddingHorizontal: space.m,
+    paddingVertical: space.sm,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(212,245,60,0.35)',
+    borderWidth: hairline,
+    borderColor: colors.accentBorder,
     // Nearly opaque, as in the mockup: the figures stay readable over a bright court
     backgroundColor: 'rgba(12,14,12,0.94)',
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  section: {
-    flex: 1,
-    fontFamily: fonts.medium,
-    fontSize: 11,
-    letterSpacing: 1.32,
-    textTransform: 'uppercase',
-    color: colors.accent,
-  },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  section: { flex: 1 },
   close: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+    width: CLOSE,
+    height: CLOSE,
+    borderRadius: radiusSmall,
     backgroundColor: 'rgba(255,255,255,0.06)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headline: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  headline: { flexDirection: 'row', alignItems: 'baseline', gap: space.s },
   percent: { fontFamily: fonts.light, fontSize: 34, letterSpacing: -0.68, color: colors.accent },
   word: { fontFamily: fonts.light, fontSize: 18, color: colors.text },
   gaugeBlock: { gap: 6 },
   gaugeLabels: { width: GAUGE.width, flexDirection: 'row', justifyContent: 'space-between' },
   gaugeLabel: { fontFamily: fonts.light, fontSize: 10, color: colors.textDim },
-  rule: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
+  rule: { height: hairline, backgroundColor: colors.borderSubtle },
   figure: { flexDirection: 'row', justifyContent: 'space-between' },
-  figureLabel: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim },
+  figureLabel: { ...type.caption, color: colors.textDim },
   figureValue: { fontFamily: fonts.regular, fontSize: 12, color: colors.text },
   pill: {
     maxWidth: 280,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: space.s,
     alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(212,245,60,0.35)',
+    paddingHorizontal: space.sm,
+    paddingVertical: space.s,
+    borderRadius: radiusPill,
+    borderWidth: hairline,
+    borderColor: colors.accentBorder,
     backgroundColor: 'rgba(10,10,10,0.88)',
   },
-  pillText: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, color: colors.text },
+  pillText: { flexShrink: 1, ...type.small, color: colors.text },
 });

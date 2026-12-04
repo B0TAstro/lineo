@@ -1,7 +1,20 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/shared/ui/Icon';
-import { colors, fonts } from '@/shared/ui/theme';
+import { colors, fonts, opacity, radiusPill, space, touch } from '@/shared/ui/theme';
+
+/**
+ * A tool is 40 × 36 pt, the speed about 44 × 20: each touched 64 pt high, and on the sides up to
+ * half the gap, so two zones never overlap
+ */
+const GAP = space.m;
+const TOOL_SLOP = {
+  top: (touch - 36) / 2,
+  bottom: (touch - 36) / 2,
+  left: GAP / 2,
+  right: GAP / 2,
+};
+const RATE_SLOP = { top: (touch - 20) / 2, bottom: (touch - 20) / 2, left: GAP / 2, right: 10 };
 
 /** Each tap goes to the next speed: x1, x0,5, x0,25, then x1 again */
 export const RATES = [1, 0.5, 0.25] as const;
@@ -45,7 +58,7 @@ export function PlayerTools({
         onPress={onNextRate}
         accessibilityRole="button"
         accessibilityLabel={`Vitesse ${rateLabel(rate)}, toucher pour changer`}
-        hitSlop={10}
+        hitSlop={RATE_SLOP}
         style={styles.rate}
       >
         <Text style={styles.rateText}>{rateLabel(rate)}</Text>
@@ -73,7 +86,7 @@ function Tool({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: active ?? false }}
-      hitSlop={10}
+      hitSlop={TOOL_SLOP}
       style={({ pressed }) => [styles.tool, active && styles.toolActive, pressed && styles.pressed]}
     >
       <Icon
@@ -86,10 +99,10 @@ function Tool({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  tool: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: GAP },
+  tool: { paddingHorizontal: space.s, paddingVertical: 6, borderRadius: radiusPill },
   toolActive: { backgroundColor: colors.accent },
-  pressed: { opacity: 0.4 },
+  pressed: { opacity: opacity.dim },
   // Muted: a slash over the speaker
   strike: {
     position: 'absolute',

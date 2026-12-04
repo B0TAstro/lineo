@@ -2,7 +2,10 @@ import { StyleSheet } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
 import { Tappable } from './Tappable';
-import { colors } from './theme';
+import { colors, hairline, opacity, touch } from './theme';
+
+/** Drawn size of each variant: the touch zone grows to 64 pt around it */
+const SIZE = { tool: 48, plain: 44, overlay: 44 } as const;
 
 /**
  * A round icon button: `tool` in the match screen's rail, `plain` for back and close at the top of
@@ -28,7 +31,7 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: selected ?? false }}
-      hitSlop={8}
+      hitSlop={(touch - SIZE[variant]) / 2}
       style={[styles.base, styles[variant], selected && styles.selected]}
       pressedStyle={styles.dim}
     >
@@ -40,22 +43,22 @@ export function IconButton({
 const styles = StyleSheet.create({
   base: { alignItems: 'center', justifyContent: 'center' },
   tool: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    width: SIZE.tool,
+    height: SIZE.tool,
+    borderRadius: SIZE.tool / 2,
+    borderWidth: hairline,
+    borderColor: colors.borderSubtle,
     backgroundColor: colors.card,
   },
-  plain: { width: 44, height: 44 },
+  plain: { width: SIZE.plain, height: SIZE.plain },
   overlay: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    backgroundColor: 'rgba(10,10,10,0.7)',
+    width: SIZE.overlay,
+    height: SIZE.overlay,
+    borderRadius: SIZE.overlay / 2,
+    borderWidth: hairline,
+    borderColor: colors.borderSoft,
+    backgroundColor: colors.overlay,
   },
   selected: { backgroundColor: colors.warning, borderColor: colors.warning },
-  dim: { opacity: 0.4 },
+  dim: { opacity: opacity.dim },
 });

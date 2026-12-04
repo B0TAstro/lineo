@@ -1,7 +1,7 @@
 import { StyleSheet, Text } from 'react-native';
 
 import type { Playhead } from '@/features/ball-tracking';
-import { fonts } from '@/shared/ui/theme';
+import { colors, type } from '@/shared/ui/theme';
 
 import { usePlayhead } from '../../usePlayhead';
 
@@ -22,5 +22,5 @@ function clock(seconds: number): string {
 }
 
 const styles = StyleSheet.create({
-  time: { fontFamily: fonts.light, fontSize: 13, color: 'rgba(255,255,255,0.8)' },
+  time: { ...type.detail, color: colors.textBright },
 });

@@ -113,6 +113,24 @@ Source : Figma, page « Design System ». Dans le code : `src/shared/ui/theme.ts
 | `warning` Orange | `#F2A93B` | Liaison instable (et repères de dev) |
 | `danger` Rouge | `#E5484D` | Liaison perdue, enregistrement, toujours en petit |
 
+Les transparences ont aussi leur jeton, nommé pour ce qu'il fait :
+
+| Jeton | Valeur | Usage |
+|---|---|---|
+| `textBright` | blanc 80 % | Horloge du replay, consigne du scanner |
+| `textSoft` | blanc 60 % | Consignes, paragraphes secondaires |
+| `textMuted` | blanc 40 % | Jeux des sets passés, point entre deux liens |
+| `faint` | blanc 25 % | Ce qui n'est pas encore atteint (étape, piste de la barre de lecture), séparateur fin |
+| `border` · `borderField` · `borderStrong` | blanc 30 · 35 · 90 % | Contours des choix, des champs, du bouton secondaire |
+| `borderFaint` | blanc 18 % | Contour d'une icône, d'un bouton discret, d'une option de décision |
+| `borderSoft` | blanc 12 % | Boutons ronds sur l'image, pastille d'une option, phrase de session |
+| `borderSubtle` | blanc 10 % | Outils du rail, pastille d'état, filet de la lecture assistée |
+| `divider` | blanc 8 % | Contour d'une carte, filet entre deux lignes |
+| `overlay` | noir 70 % | Boutons et notes posés sur l'image de la caméra |
+| `accentBorder` | citron 35 % | Contour de la lecture assistée sur la vidéo |
+
+Quelques valeurs restent propres à un seul endroit (le contour des + et −, les fonds de la lecture assistée, la pastille d'un coin à calibrer) : un jeton viendra quand une deuxième vue les partagera.
+
 **Une seule action en citron par écran.** Contrastes :
 
 | Paire | Ratio | Règle |
@@ -129,9 +147,29 @@ Source : Figma, page « Design System ». Dans le code : `src/shared/ui/theme.ts
 - Titre d'écran : Light 28 à 40. Bouton : Medium 18 à 20 (VAR en SemiBold). Corps : Light 16 à 18.
 - Section : Medium 13, capitales, interlettrage 1,3. Les petites légendes vont jusqu'à 11.
 
+Les styles de texte (`type` dans `theme.ts`) :
+
+| Style | Police | Usage |
+|---|---|---|
+| `score` | Regular 200 | Les points |
+| `title` | Light 32 | Titre d'écran |
+| `button` | Medium 20 | Bouton |
+| `body` | Light 16 | Corps, valeur d'une ligne de réglage |
+| `section` | Medium 13, capitales, 1,3 | Nom d'un groupe, d'une section |
+| `label` | Medium 11, capitales, 1,32 | Petite section sur la vidéo ou dans un panneau (« Point contesté ») |
+| `row` | Regular 16 | Nom d'une ligne de carte |
+| `hint` | Light 14, interligne 21 | Consigne sous un champ ou un groupe |
+| `small` | Regular 13 | Texte d'une pastille, lien |
+| `detail` | Light 13 | Nom d'un chiffre, état, date |
+| `caption` | Light 12 | Joueurs sous un nom, nom d'un set, note |
+
 ### 7.3 Espacement et formes
-- Grille de 8 · 16 · 24. Coins arrondis 12 (16 pour une carte de plusieurs lignes).
-- Cibles **64 pt minimum** (80 pour un bouton de match). Contours fins de 1,5 pt, aucune ombre.
+- Grille de 8 · 16 · 24, avec ses moitiés : `space` = `xs` 4 · `s` 8 · `sm` 12 · `m` 16 · `l` 24 · `xl` 32 · `xxl` 48.
+- Coins arrondis : `radius` 12 (16, `radiusCard`, pour une carte de plusieurs lignes), `radiusPill` 10 (pastilles sur l'image : état, « Calibrer », outils du replay), `radiusSmall` 8 (+ et −, initiale d'une option).
+- Contours fins de 1,5 pt (`borderWidth`), filets et bords de carte de 1 pt (`hairline`), aucune ombre.
+- Marge des panneaux posés sur le match (Infos, Ajouter un téléphone) : `overlayMargin` 36, après la zone sûre.
+- Opacités (`opacity`) : `soft` 0,6 (une ligne ou un choix sous le doigt), `dim` 0,4 (un bouton sous le doigt ou inutilisable), `faint` 0,3 (un petit contrôle inutilisable : + et −, flèches du replay).
+- Cibles **64 pt minimum** (`touch`, 80 pour un bouton de match, `touchMatch`). Un bouton dessiné plus petit garde sa taille et agrandit sa zone de toucher (`hitSlop`) ; comme une zone ne déborde jamais de son parent, la ligne qui le porte s'agrandit d'autant, avec une marge négative qui ne déplace rien. Les + et − (30 pt) se touchent sur 80 × 64 pt : la zone s'étend vers l'extérieur et vers le bas, jamais sur l'autre bouton ni vers la pastille d'état au-dessus. Quitter, Pause et VAR restent dessinés à 60 pt (le score a besoin de la hauteur) et se touchent sur 80 pt.
 
 ### 7.4 Logo et icônes
 - `assets/logo/` : `lineo-full` (le nom, son o est la balle citron) et `lineo-symbol` (la balle seule, l'icône d'app). Toujours sur fond sombre, jamais recomposé ni recoloré.
@@ -139,7 +177,7 @@ Source : Figma, page « Design System ». Dans le code : `src/shared/ui/theme.ts
 - `assets/images/` : l'icône d'app et le splash, aux noms par défaut d'Expo.
 
 ### 7.5 Composants
-Partagés (`shared/ui`) : `Button` (primary, secondary, var, ghost), `Chip`, `TextField`, `Toggle`, `IconButton` (tool, plain, overlay), `ScreenTitle`, `StatusDot`, `ServeDot`, `Logo`, `Icon`, `Fade`, `MessageScreen`, `QrCode`, `ZoomableView`. Par écran : `ScoreDisplay`, `StatusPill`, `MatchInfo`, `MatchControls`, `MatchEndScreen`, `PendingBanner`, `ClipPlayer` (`Seekbar`, `PlayerControls`, `PlayerTools`, `PlayerTopBar`), `DecisionPanel`, `AssistedReading`, `BallTrackOverlay`.
+Partagés (`shared/ui`) : `Button` (primary, secondary, var, ghost), `Chip`, `TextField`, `Toggle`, `IconButton` (tool, plain, overlay, toujours touché sur 64 pt), `ScreenHeader` (retour à gauche, fermer à droite), `ScreenTitle`, `SectionLabel` (le nom d'une section en capitales, `tone` citron ou fumée, `small` sur la vidéo), `Card` (des lignes sur une carte sombre ; `large` pour l'accueil et le premier lancement), `StatusDot`, `ServeDot`, `Logo`, `Icon`, `Fade`, `MessageScreen`, `QrCode`, `ZoomableView`. Par écran : `ScoreDisplay`, `StatusPill`, `MatchInfo`, `MatchControls`, `MatchEndScreen`, `PendingBanner`, `ClipPlayer` (`Seekbar`, `PlayerControls`, `PlayerTools`, `PlayerTopBar`), `DecisionPanel`, `AssistedReading`, `BallTrackOverlay`.
 
 ## 8. Interactions et retours
 
@@ -151,7 +189,7 @@ Partagés (`shared/ui`) : `Button` (primary, secondary, var, ghost), `Chip`, `Te
 | Annonce vocale reconnue | Bip + score animé (fondu 200 ms) |
 | Erreur (lien perdu) | Vibration longue, texte explicatif, jamais de son |
 
-- Animations courtes (≤ 250 ms), désactivées si l'utilisateur a réduit les animations dans les réglages.
+- Animations courtes (≤ 250 ms), désactivées si l'utilisateur a réduit les animations dans les réglages. Toutes les durées sont dans `shared/ui/motion.ts` : `fast` 150 (un appui), `base` 220 (ce qui entre ou sort, le zoom qui revient), `stagger` 60, `score` 200 (un nouveau chiffre), `chrome` 200 (les contrôles du replay qui s'effacent), `grow` 250 (l'image qui passe en plein écran pour calibrer).
 - Aucune action destructrice sans confirmation (annuler un point, terminer le match).
 - Pas de geste caché pour une action de match, sauf l'appui long « annuler », doublé d'un bouton dans un menu.
 

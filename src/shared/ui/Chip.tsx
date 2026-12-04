@@ -9,7 +9,7 @@ import {
 
 import { motion } from './motion';
 import { Tappable } from './Tappable';
-import { borderWidth, colors, fonts, radius } from './theme';
+import { borderWidth, colors, fonts, opacity, radius, space } from './theme';
 
 /** One choice among a few (simple or double, who serves first): the selected one is plain white */
 export function Chip({
@@ -58,13 +58,13 @@ const styles = StyleSheet.create({
   chip: {
     flex: 1,
     height: 56,
-    paddingHorizontal: 8,
+    paddingHorizontal: space.s,
     borderRadius: radius,
     borderWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.6 },
+  pressed: { opacity: opacity.soft },
   label: { fontFamily: fonts.regular, fontSize: 18, color: colors.text },
   labelCompact: { fontSize: 16 },
   labelOn: { fontFamily: fonts.medium, color: colors.onAccent },

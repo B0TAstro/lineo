@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.s,
     gap: space.l,
   },
-  rail: { gap: 12, paddingTop: 56 },
+  rail: { gap: space.sm, paddingTop: 56 },
   main: { flex: 1, paddingBottom: space.m },
   top: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: space.s },
   board: { flex: 1, justifyContent: 'center' },

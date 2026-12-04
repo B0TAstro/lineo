@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/shared/ui/Icon';
-import { colors, fonts } from '@/shared/ui/theme';
+import { colors, fonts, hairline, opacity, space, type } from '@/shared/ui/theme';
 
 /** One choice */
 export type SelectOption<T> = { value: T; label: string };
@@ -70,20 +70,20 @@ export function SelectRow<T extends string | number>({
 }
 
 const styles = StyleSheet.create({
-  line: { borderBottomWidth: 1, borderBottomColor: colors.divider },
-  row: { height: 56, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  pressed: { opacity: 0.6 },
-  label: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.text },
-  value: { fontFamily: fonts.light, fontSize: 16, color: colors.textDim },
+  line: { borderBottomWidth: hairline, borderBottomColor: colors.divider },
+  row: { height: 56, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  pressed: { opacity: opacity.soft },
+  label: { flex: 1, ...type.row, color: colors.text },
+  value: { ...type.body, color: colors.textDim },
   chevronOpen: { transform: [{ rotate: '90deg' }] },
-  options: { paddingBottom: 8 },
+  options: { paddingBottom: space.s },
   option: {
     height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingLeft: 12,
+    paddingLeft: space.sm,
   },
-  optionLabel: { fontFamily: fonts.light, fontSize: 16, color: colors.textSoft },
+  optionLabel: { ...type.body, color: colors.textSoft },
   optionSelected: { fontFamily: fonts.regular, color: colors.text },
 });

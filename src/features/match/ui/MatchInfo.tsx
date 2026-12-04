@@ -1,6 +1,6 @@
 import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Camera,
@@ -20,13 +20,41 @@ import type { LinkSummary } from '@/features/session';
 import type { VoiceStatus } from '@/features/voice';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { IconButton } from '@/shared/ui/IconButton';
+import { afterGrow, fadeIn, fadeOut, grow } from '@/shared/ui/motion';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
 import { type LinkState, StatusDot } from '@/shared/ui/StatusDot';
-import { colors, fonts, radiusCard, space, type } from '@/shared/ui/theme';
+import {
+  colors,
+  fonts,
+  opacity,
+  overlayMargin,
+  radius,
+  radiusCard,
+  radiusPill,
+  radiusSmall,
+  space,
+  touch,
+  type,
+} from '@/shared/ui/theme';
 
 /** How long a note on the court (found, or not found yet) stays */
 const NOTE_MS = 3000;
 /** How often the measured fps is read while the panel is open */
 const FPS_REFRESH_MS = 500;
+/** « Calibrer », about 34 pt high: touched 64 pt high */
+const CALIBRATE_SLOP = {
+  top: (touch - 34) / 2,
+  bottom: (touch - 34) / 2,
+  left: space.s,
+  right: space.s,
+};
+/** The live tracking's button, as the replay's tools (40 × 36 pt); the camera's button is 8 pt away */
+const TRACK_SLOP = {
+  top: (touch - 36) / 2,
+  bottom: (touch - 36) / 2,
+  left: space.s / 2,
+  right: space.s / 2,
+};
 
 const VOICE: Record<VoiceStatus, { word: string; state: LinkState | undefined }> = {
   listening: { word: 'Activée', state: 'ok' },
@@ -114,7 +142,10 @@ export const MatchInfo = memo(function MatchInfo({
       pointerEvents={open ? 'auto' : 'none'}
       style={
         open
-          ? [styles.panel, { paddingLeft: insets.left + 36, paddingRight: insets.right + 28 }]
+          ? [
+              styles.panel,
+              { paddingLeft: insets.left + overlayMargin, paddingRight: insets.right + 28 },
+            ]
           : styles.closed
       }
     >
@@ -122,7 +153,7 @@ export const MatchInfo = memo(function MatchInfo({
         <View style={styles.links}>
           <IconButton icon="close" label="Fermer" variant="plain" onPress={onClose} />
           <View style={styles.linkList}>
-            <Text style={styles.section}>Liaison</Text>
+            <SectionLabel>Liaison</SectionLabel>
             <LinkRow icon="bluetooth" name="Bluetooth" {...link.bluetooth} />
             <LinkRow icon="wifi" name="Wi-Fi" {...link.wifi} />
             <LinkRow icon="mic" name="Voix" word={voice.word} state={voice.state} />
@@ -133,7 +164,7 @@ export const MatchInfo = memo(function MatchInfo({
       {/* Calibrating: the image grows to the full screen, the same Camera (never remounted, the
           recording goes on), then the calibration comes over it */}
       <Animated.View
-        layout={LinearTransition.duration(250)}
+        layout={grow}
         style={open && calibrating ? styles.imageFull : open ? styles.image : styles.imageClosed}
       >
         <Camera
@@ -152,7 +183,7 @@ export const MatchInfo = memo(function MatchInfo({
           resizeMode={calibrating ? 'contain' : 'cover'}
         />
         {open && calibrating ? (
-          <Animated.View entering={FadeIn.delay(250)} style={StyleSheet.absoluteFill}>
+          <Animated.View entering={afterGrow} style={StyleSheet.absoluteFill}>
             <CalibrationLayer
               initial={court.calibration}
               live={
@@ -189,6 +220,7 @@ export const MatchInfo = memo(function MatchInfo({
             <Pressable
               onPress={() => setCalibrating(true)}
               accessibilityRole="button"
+              hitSlop={CALIBRATE_SLOP}
               style={({ pressed }) => [styles.calibrate, pressed && styles.pressed]}
             >
               <Icon name="calibrate" color={colors.onAccent} />
@@ -206,7 +238,7 @@ export const MatchInfo = memo(function MatchInfo({
                     liveTracking.on ? 'Arrêter le suivi de la balle' : 'Suivre la balle en direct'
                   }
                   accessibilityState={{ selected: liveTracking.on }}
-                  hitSlop={10}
+                  hitSlop={TRACK_SLOP}
                   style={({ pressed }) => [
                     styles.track,
                     liveTracking.on && styles.trackOn,
@@ -239,7 +271,7 @@ export const MatchInfo = memo(function MatchInfo({
 
       {open ? (
         <ScrollView style={styles.config} contentContainerStyle={styles.configContent}>
-          <Text style={styles.section}>Configuration</Text>
+          <SectionLabel>Configuration</SectionLabel>
           <Figure label="Points en mémoire" value={`${stats.savedCount} / ${savedPoints}`} />
           <Figure
             label="Taille d’un point"
@@ -279,7 +311,7 @@ function useOnce(key: object | undefined, ms: number) {
 function Note({ children }: { children: ReactNode }) {
   return (
     <View pointerEvents="none" style={styles.noteRow}>
-      <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.note}>
+      <Animated.View entering={fadeIn} exiting={fadeOut} style={styles.note}>
         <Text style={styles.noteText}>{children}</Text>
       </Animated.View>
     </View>
@@ -334,8 +366,6 @@ function Figure({ label, value }: { label: string; value: string }) {
   );
 }
 
-const overlay = 'rgba(10,10,10,0.7)';
-
 const styles = StyleSheet.create({
   panel: {
     position: 'absolute',
@@ -344,19 +374,18 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     flexDirection: 'row',
-    gap: 24,
-    paddingVertical: 16,
+    gap: space.l,
+    paddingVertical: space.m,
     backgroundColor: colors.bg,
   },
   // Closed: one pixel in a corner, so the camera keeps running behind the score
   closed: { position: 'absolute', top: 0, left: 0, width: 1, height: 1, overflow: 'hidden' },
   links: { width: 110 },
-  linkList: { gap: 18, paddingLeft: 12, paddingTop: 16 },
-  section: { ...type.section, color: colors.textDim },
+  linkList: { gap: 18, paddingLeft: space.sm, paddingTop: space.m },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  linkName: { fontFamily: fonts.regular, fontSize: 16, color: colors.text },
+  linkName: { ...type.row, color: colors.text },
   linkState: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  linkWord: { fontFamily: fonts.light, fontSize: 13, color: colors.textDim },
+  linkWord: { ...type.detail, color: colors.textDim },
   dotOff: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textDim },
   image: {
     flex: 1,
@@ -381,8 +410,8 @@ const styles = StyleSheet.create({
     gap: space.s,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: overlay,
+    borderRadius: radiusSmall,
+    backgroundColor: colors.overlay,
   },
   badgeRec: { top: 16, left: 16 },
   recDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger },
@@ -396,9 +425,14 @@ const styles = StyleSheet.create({
     left: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: space.l,
   },
-  note: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, backgroundColor: overlay },
+  note: {
+    paddingHorizontal: space.m,
+    paddingVertical: space.sm,
+    borderRadius: radius,
+    backgroundColor: colors.overlay,
+  },
   noteText: {
     fontFamily: fonts.medium,
     fontSize: 15,
@@ -413,9 +447,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.s,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.s,
+    borderRadius: radiusPill,
     backgroundColor: colors.accent,
   },
   calibrateText: { fontFamily: fonts.medium, fontSize: 13, color: colors.onAccent },
@@ -428,16 +462,16 @@ const styles = StyleSheet.create({
     gap: space.s,
   },
   track: {
-    paddingHorizontal: 8,
+    paddingHorizontal: space.s,
     paddingVertical: 6,
-    borderRadius: 10,
-    backgroundColor: overlay,
+    borderRadius: radiusPill,
+    backgroundColor: colors.overlay,
   },
   trackOn: { backgroundColor: colors.accent },
-  pressed: { opacity: 0.4 },
+  pressed: { opacity: opacity.dim },
   config: { width: 130, flexGrow: 0 },
   configContent: { gap: 14, paddingTop: 10 },
   figure: { gap: 2 },
-  figureLabel: { fontFamily: fonts.light, fontSize: 13, color: colors.textDim },
+  figureLabel: { ...type.detail, color: colors.textDim },
   figureValue: { fontFamily: fonts.light, fontSize: 22, color: colors.text },
 });

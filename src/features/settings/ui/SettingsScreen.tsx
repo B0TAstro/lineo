@@ -4,10 +4,12 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { IconButton } from '@/shared/ui/IconButton';
+import { Card } from '@/shared/ui/Card';
 import { useFreeOrientation } from '@/shared/ui/orientation';
+import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { ScreenTitle } from '@/shared/ui/ScreenTitle';
-import { colors, fonts, radius, space, type } from '@/shared/ui/theme';
+import { SectionLabel } from '@/shared/ui/SectionLabel';
+import { colors, hairline, space, type } from '@/shared/ui/theme';
 import { Toggle } from '@/shared/ui/Toggle';
 
 import { LegalScreen } from './LegalScreen';
@@ -62,14 +64,7 @@ export function SettingsScreen({
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.header} {...hidden}>
-        <IconButton
-          icon="close"
-          label="Fermer"
-          variant="plain"
-          onPress={onClose ?? (() => router.back())}
-        />
-      </View>
+      <ScreenHeader close={{ onPress: onClose ?? (() => router.back()) }} {...hidden} />
       <ScrollView contentContainerStyle={styles.content} {...hidden}>
         <ScreenTitle section="Lineo" title="Paramètres" />
         {duringMatch && (
@@ -162,8 +157,8 @@ export function SettingsScreen({
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View style={styles.group}>
-      <Text style={styles.groupLabel}>{label}</Text>
-      <View style={styles.card}>{children}</View>
+      <SectionLabel>{label}</SectionLabel>
+      <Card>{children}</Card>
     </View>
   );
 }
@@ -188,36 +183,26 @@ function Row({ label, last, children }: { label: string; last?: boolean; childre
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', paddingHorizontal: 12 },
   content: {
     paddingHorizontal: space.l,
     paddingTop: space.l,
     paddingBottom: space.l,
     gap: space.l,
   },
-  group: { gap: 12 },
-  groupLabel: { ...type.section, color: colors.textDim },
-  card: {
-    paddingHorizontal: space.m,
-    borderRadius: radius,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    backgroundColor: colors.card,
-  },
-  row: { height: 56, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowLine: { borderBottomWidth: 1, borderBottomColor: colors.divider },
-  rowLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.text },
-  rowValue: { fontFamily: fonts.light, fontSize: 16, color: colors.textDim },
-  note: { fontFamily: fonts.light, fontSize: 14, lineHeight: 21, color: colors.textSoft },
+  group: { gap: space.sm },
+  row: { height: 56, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  rowLine: { borderBottomWidth: hairline, borderBottomColor: colors.divider },
+  rowLabel: { flex: 1, ...type.row, color: colors.text },
+  rowValue: { ...type.body, color: colors.textDim },
+  note: { ...type.hint, color: colors.textSoft },
   footer: { alignItems: 'center', gap: space.s, paddingBottom: space.m },
   links: { flexDirection: 'row', gap: 10 },
   link: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
+    ...type.small,
     color: colors.textSoft,
     textDecorationLine: 'underline',
   },
   linkPressed: { color: colors.text },
-  linkDot: { fontFamily: fonts.regular, fontSize: 13, color: 'rgba(255,255,255,0.4)' },
-  version: { fontFamily: fonts.light, fontSize: 12, color: colors.textDim },
+  linkDot: { ...type.small, color: colors.textMuted },
+  version: { ...type.caption, color: colors.textDim },
 });

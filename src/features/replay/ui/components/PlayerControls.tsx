@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/shared/ui/Icon';
-import { colors } from '@/shared/ui/theme';
+import { colors, opacity, space } from '@/shared/ui/theme';
 
 /** Over the middle of the video: one frame back, the previous sound or bounce, play, the next one, one frame on */
 export function PlayerControls({
@@ -71,7 +71,7 @@ function Round({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 24 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.l },
   round: {
     width: 48,
     height: 48,
@@ -88,5 +88,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.4 },
+  pressed: { opacity: opacity.dim },
 });
