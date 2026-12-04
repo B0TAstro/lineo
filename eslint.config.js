@@ -35,6 +35,16 @@ const SHARED_KNOWS_NO_BUSINESS = {
   message: 'shared/ knows no feature and no sport.',
 };
 
+const NO_LOCAL_MODULES = {
+  group: ['**/modules/*', '**/modules/*/**'],
+  message:
+    "A local native module (modules/) is only used from a feature's native/ folder, behind its interface.",
+};
+const LOGIC_ONLY_LOGIC = {
+  group: ['../native', '../native/*', '../ui', '../ui/*', '../use*'],
+  message: 'logic/ only imports logic/ (and sports, shared/lib): no native brick, screen or hook.',
+};
+
 const restrict = (...patterns) => ({ 'no-restricted-imports': ['error', { patterns }] });
 
 module.exports = defineConfig([
@@ -46,7 +56,7 @@ module.exports = defineConfig([
   {
     files: ['src/**'],
     rules: {
-      ...restrict(NO_DEEP_IMPORT),
+      ...restrict(NO_DEEP_IMPORT, NO_LOCAL_MODULES),
       'import/no-cycle': 'error',
       'import/order': [
         'error',
@@ -61,9 +71,19 @@ module.exports = defineConfig([
     },
   },
   // Later blocks replace the patterns of earlier ones for their files: each lists all it needs.
-  { files: ['src/features/**'], rules: restrict(NO_DEEP_IMPORT, NO_APP) },
-  { files: ['src/features/*/logic/**'], rules: restrict(NO_DEEP_IMPORT, NO_APP, PURE) },
-  { files: ['src/sports/**'], rules: restrict(NO_DEEP_IMPORT, PURE, SPORT_DEPENDS_ON_NOTHING) },
-  { files: ['src/shared/**'], rules: restrict(SHARED_KNOWS_NO_BUSINESS) },
-  { files: ['src/shared/lib/**'], rules: restrict(SHARED_KNOWS_NO_BUSINESS, PURE) },
+  { files: ['src/features/**'], rules: restrict(NO_DEEP_IMPORT, NO_APP, NO_LOCAL_MODULES) },
+  { files: ['src/features/*/native/**'], rules: restrict(NO_DEEP_IMPORT, NO_APP) },
+  {
+    files: ['src/features/*/logic/**'],
+    rules: restrict(NO_DEEP_IMPORT, NO_APP, PURE, NO_LOCAL_MODULES, LOGIC_ONLY_LOGIC),
+  },
+  {
+    files: ['src/sports/**'],
+    rules: restrict(NO_DEEP_IMPORT, PURE, SPORT_DEPENDS_ON_NOTHING, NO_LOCAL_MODULES),
+  },
+  { files: ['src/shared/**'], rules: restrict(SHARED_KNOWS_NO_BUSINESS, NO_LOCAL_MODULES) },
+  {
+    files: ['src/shared/lib/**'],
+    rules: restrict(SHARED_KNOWS_NO_BUSINESS, PURE, NO_LOCAL_MODULES),
+  },
 ]);

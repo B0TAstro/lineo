@@ -39,6 +39,8 @@ jobs:
       - name: 💬 Comment the download link
         env:
           GH_TOKEN: ${{ github.token }}
+          # The PR's own commit: GITHUB_SHA is the merge commit GitHub makes for the build
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body \
-            "📲 Android APK for \`${GITHUB_SHA::7}\`: [download](${{ steps.upload.outputs.artifact-url }}) (unzip, then open the APK on the phone)."
+            "📲 Android APK for \`${HEAD_SHA::7}\`: [download](${{ steps.upload.outputs.artifact-url }}) (unzip, then open the APK on the phone)."

@@ -37,3 +37,6 @@ coverage/
 .idea/
 .vscode/
 *.swp
+
+# Claude Code agents' worktrees
+.claude/worktrees/
