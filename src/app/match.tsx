@@ -4,7 +4,7 @@ import { WelcomeScreen } from '@/features/home';
 import { GuestMatch, HostMatch, InvalidLink } from '@/features/match';
 import { readPhrase, toSession } from '@/features/session';
 import { useSettings } from '@/features/settings';
-import { useOrientation } from '@/shared/ui/orientation';
+import { useOrientation } from '@/shared/native/orientation';
 
 export default function MatchRoute() {
   // A lineo://match link can open the app straight here, on its first launch: nothing is filmed

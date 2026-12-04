@@ -4,7 +4,7 @@ export { assistedReading } from './logic/assistedReading';
 export { cameraView } from './logic/cameraView';
 export type { BoundaryLine } from './logic/readBounce';
 export { CalibrationLayer } from './ui/CalibrationLayer';
-export { CourtLinesOverlay } from './ui/CourtLinesOverlay';
+export { CourtLinesOverlay } from './ui/components/CourtLinesOverlay';
 export { useClipCourt } from './useClipCourt';
 export { useCourtCalibration } from './useCourtCalibration';
 export { useCourtFinder } from './useCourtFinder';

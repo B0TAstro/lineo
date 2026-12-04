@@ -1,33 +1,27 @@
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/shared/ui/Button';
-import { Chip } from '@/shared/ui/Chip';
-import { resize, slideIn } from '@/shared/ui/motion';
+import { slideIn } from '@/shared/ui/motion';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { ScreenTitle } from '@/shared/ui/ScreenTitle';
-import { SectionLabel } from '@/shared/ui/SectionLabel';
 import { TextField } from '@/shared/ui/TextField';
 import { colors, space, type } from '@/shared/ui/theme';
 import { DEFAULT_FORM, type SetupForm } from '@/sports/tennis';
 
+import { Choice } from './components/Choice';
+import { DoublesTeams } from './components/DoublesTeams';
+import { Field } from './components/Field';
+import { Steps } from './components/Steps';
+import { DEFAULT_DOUBLES, type DoublesDraft, teamsReady } from '../logic/doublesDraft';
+import { encodeForm } from '../logic/setup';
+import { type MatchFormat, toForm } from '../logic/toForm';
 import { newSession } from '../newSession';
-import { encodeForm } from '../setup';
-import {
-  DEFAULT_DOUBLES,
-  type DoublesDraft,
-  DoublesTeams,
-  servingOrder,
-  teamsReady,
-} from './DoublesTeams';
 
 const STEPS = ['Type de match', 'Le terrain', 'Les joueurs'] as const;
-
-/** Singles or doubles, best of 3 or of 5 */
-type Format = { doubles: boolean; bestOf: 3 | 5 };
 
 /** Three short steps, everything prefilled: the first point is filmed in under a minute */
 export function CreateSessionScreen() {
@@ -39,7 +33,7 @@ export function CreateSessionScreen() {
     setFrom(next > step ? 'right' : 'left');
     setStep(next);
   };
-  const [format, setFormat] = useState<Format>({ doubles: false, bestOf: 3 });
+  const [format, setFormat] = useState<MatchFormat>({ doubles: false, bestOf: 3 });
   const [doubles, setDoubles] = useState<DoublesDraft>(DEFAULT_DOUBLES);
   const update = (patch: Partial<SetupForm>) => setForm((previous) => ({ ...previous, ...patch }));
   const last = step === STEPS.length - 1;
@@ -206,90 +200,13 @@ export function CreateSessionScreen() {
   );
 }
 
-/**
- * The form the match starts from. In doubles the match is played between the two team names, the
- * first server's team serves first, and each team's players come in serving order
- */
-function toForm(form: SetupForm, format: Format, doubles: DoublesDraft): SetupForm {
-  const { teams: _singles, ...rest } = form;
-  if (!format.doubles) return { ...rest, bestOf: format.bestOf };
-  return {
-    ...rest,
-    bestOf: format.bestOf,
-    nameA: doubles.teams.A.trim() || 'Équipe A',
-    nameB: doubles.teams.B.trim() || 'Équipe B',
-    firstServer: doubles.players[doubles.firstServer]?.team ?? 'A',
-    teams: servingOrder(doubles),
-  };
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <View style={styles.field}>
-      <SectionLabel>{label}</SectionLabel>
-      {children}
-    </View>
-  );
-}
-
-function Choice<T extends string | boolean>({
-  options,
-  value,
-  onChange,
-}: {
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  // Three choices in a row: tighter, smaller text (Figma)
-  const compact = options.length > 2;
-  return (
-    <View style={[styles.choice, compact && styles.choiceCompact]}>
-      {options.map((option) => (
-        <Chip
-          key={String(option.value)}
-          label={option.label}
-          selected={option.value === value}
-          compact={compact}
-          onPress={() => onChange(option.value)}
-        />
-      ))}
-    </View>
-  );
-}
-
-/**
- * Where we are: the current step is a lemon bar, the steps done are brighter than the ones to come.
- * The bar stretches to the next step instead of jumping
- */
-function Steps({ count, current }: { count: number; current: number }) {
-  return (
-    <View style={styles.steps}>
-      {Array.from({ length: count }, (_, i) => (
-        <Animated.View
-          key={i}
-          layout={resize}
-          style={[styles.dot, i < current && styles.dotDone, i === current && styles.dotCurrent]}
-        />
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: space.l, paddingTop: space.l, gap: space.xl },
   fields: { gap: space.l },
-  field: { gap: space.sm },
   names: { gap: space.sm },
-  choice: { flexDirection: 'row', gap: space.sm },
-  choiceCompact: { gap: space.s },
   hint: { ...type.hint, color: colors.textSoft },
   footer: { paddingHorizontal: space.l, paddingBottom: space.l, gap: space.xl },
-  steps: { flexDirection: 'row', justifyContent: 'center', gap: space.s },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.faint },
-  dotDone: { backgroundColor: colors.textSoft },
-  dotCurrent: { width: 20, backgroundColor: colors.accent },
   buttons: { flexDirection: 'row', gap: space.sm },
   backButton: { width: 112 },
   nextButton: { flex: 1 },

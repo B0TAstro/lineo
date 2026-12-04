@@ -4,11 +4,8 @@ import Svg, { Line } from 'react-native-svg';
 
 import { colors } from '@/shared/ui/theme';
 
-import type { CourtGeometry } from '../logic/courtGeometry';
-import { fit } from '../logic/fit';
-
-/** The picture's shape: the camera films and records in 16:9 */
-export const PICTURE_16_9 = { width: 16, height: 9 };
+import type { CourtGeometry } from '../../logic/courtGeometry';
+import { fit, PICTURE_16_9 } from '../../logic/fit';
 
 /**
  * The court's lines over a picture, where they should be if the calibration holds: in lemon, a

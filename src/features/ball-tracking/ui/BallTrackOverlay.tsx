@@ -7,14 +7,13 @@ import { colors } from '@/shared/ui/theme';
 import { BALL_CONFIG } from '../logic/ballConfig';
 import type { BallPoint } from '../logic/ballPoint';
 import { type BounceMark, onScreen } from '../logic/bounceMarks';
+import { countUpTo, recentTrail } from '../logic/recentTrail';
 
 /**
  * A point closer than this to the time on screen is the ball "now": while the replay plays, the
  * analysis may trail the picture by a few frames
  */
 const NOW_TOLERANCE_S = 0.1;
-/** A longer hole between two points is a lost track: the trail is not drawn across it */
-const MAX_GAP_S = 0.1;
 /** The sphere never gets smaller than this, so it stays visible on a ball far away */
 const MIN_RADIUS = 6;
 /** The mark on the ground at a bounce (Figma: 64 × 28 around a ball of 14) */
@@ -130,28 +129,4 @@ export function BallTrackOverlay({
       </Svg>
     </View>
   );
-}
-
-/** How many points, in time order, come at or before `t` */
-function countUpTo(points: readonly BallPoint[], t: number): number {
-  let low = 0;
-  let high = points.length;
-  while (low < high) {
-    const mid = (low + high) >> 1;
-    if ((points[mid] as BallPoint).t <= t) low = mid + 1;
-    else high = mid;
-  }
-  return low;
-}
-
-/** The last points before `end`, cut at the first hole (where the track was lost) */
-function recentTrail(points: readonly BallPoint[], end: number, length: number): BallPoint[] {
-  const trail: BallPoint[] = [];
-  for (let i = end - 1; i >= 0 && trail.length < length; i--) {
-    const point = points[i] as BallPoint;
-    const newer = trail[0];
-    if (newer && newer.t - point.t > MAX_GAP_S) break;
-    trail.unshift(point);
-  }
-  return trail;
 }

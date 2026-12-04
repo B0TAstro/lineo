@@ -1,4 +1,4 @@
-import type { Heard } from './VoiceListener';
+import type { Heard } from '../VoiceListener';
 
 /** What is being heard, or was heard last and what the app did with it. Null before any call. */
 export function heardLine(voice: { partial: string; heard: Heard | undefined }): string | null {

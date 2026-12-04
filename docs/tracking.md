@@ -90,8 +90,9 @@ Tout est dans `src/features/ball-tracking/`.
 |---|---|
 | `useBallTrack.ts` | Le hook du replay : construit le suivi avec les réglages du terrain |
 | `ReplayBallTracker.ts` | Le chef d'orchestre : suit le temps à l'écran, lit, détecte, recalcule, publie |
+| `logic/PointTracks.ts`, `logic/addFrames.ts` | Ce qui est lu de chaque fichier, gardé pour le match, et les images jugées qui s'y ajoutent |
 | `native/ClipFrames.ts` | Les images d'un fichier (module natif `modules/clip-frames`) |
-| `native/OpenCvDetector.ts` | Étape 2, le seul fichier qui touche à OpenCV |
+| `native/BallDetector.ts`, `native/OpenCvDetector.ts` | Étape 2 : l'interface du détecteur, et son implémentation, le seul fichier qui touche à OpenCV |
 | `logic/trackClip.ts` | Étape 3 : `withoutResidents` → `findArcs` → `linkArcs` |
 | `logic/ballConfig.ts`, `logic/trackingConfig.ts` | Les réglages, et ce qu'un terrain (lieu, surface, format) y change |
 | `ui/BallTrackOverlay.tsx`, `ui/BallHud.tsx` | Étape 4 : le calque et le bandeau |

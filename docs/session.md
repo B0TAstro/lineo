@@ -92,7 +92,7 @@ Chaque + et − garde le téléphone qui l'a tapé : l'écran de fin les liste t
   - Android : l'invité accroche l'app au Wi-Fi (`bindProcessToNetwork`), sinon un Wi-Fi sans internet perd contre les données mobiles ;
   - iOS : se connecter demande la permission « réseau local » (`NSLocalNetworkUsageDescription`), écouter non ; la première tentative échoue pendant la demande, la suivante passe.
 - **Bluetooth refusé ou absent** : l'hôte passe sur `LocalHost` (aucune radio) et le match continue sur ce seul téléphone.
-- **État toujours visible** (`linkStatus.ts`) : la pastille du match montre l'icône du lien en usage (« Relié par Wi-Fi · Bluetooth instable »), chaque lien a sa ligne dans le panneau Infos.
+- **État toujours visible** (`logic/linkStatus.ts`) : la pastille du match montre l'icône du lien en usage (« Relié par Wi-Fi · Bluetooth instable »), chaque lien a sa ligne dans le panneau Infos.
 
 ## Le chiffrement
 

@@ -1,8 +1,7 @@
 import type { LinkState } from '@/shared/ui/StatusDot';
 
-import type { LinkHealth } from './logic/linkHealth';
-import type { LinkKind } from './native/Transport';
-import type { GuestSession, Session } from './Session';
+import type { LinkHealth } from './linkHealth';
+import type { GuestSession, Session } from '../Session';
 
 /** One link in the info panel: its dot (none when it is off) and a word */
 export type LinkRow = { state: LinkState | undefined; word: string };
@@ -14,7 +13,7 @@ export type LinkRow = { state: LinkState | undefined; word: string };
 export type LinkSummary = {
   state: LinkState;
   text: string;
-  via: LinkKind | undefined;
+  via: GuestSession['via'];
   bluetooth: LinkRow;
   wifi: LinkRow;
 };

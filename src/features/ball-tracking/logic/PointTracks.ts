@@ -1,8 +1,8 @@
 import type { Timeline } from '@/features/recording';
 
-import type { FrameCandidates } from './logic/arc';
-import type { BallPoint } from './logic/ballPoint';
-import type { Span } from './logic/spans';
+import type { FrameCandidates } from './arc';
+import type { BallPoint } from './ballPoint';
+import type { Span } from './spans';
 
 /** What is known of one file: kept by its path, whatever point it belongs to */
 export type FileTrack = {

@@ -3,7 +3,7 @@ import { Store } from '@/shared/lib/Store';
 import { type BallConfig } from './logic/ballConfig';
 import { type BallPoint, toBallPoint } from './logic/ballPoint';
 import { BallTracker } from './logic/BallTracker';
-import type { BallDetector, RawImage } from './native/OpenCvDetector';
+import type { BallDetector, RawImage } from './native/BallDetector';
 
 /** A camera frame for the live tracking: the image, its visible width, its time in seconds. */
 export type LiveFrame = RawImage & { visibleWidth: number; t: number };

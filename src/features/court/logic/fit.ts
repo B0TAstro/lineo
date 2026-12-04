@@ -2,6 +2,9 @@ import type { Point } from './homography';
 
 type Size = { width: number; height: number };
 
+/** The picture's shape: the camera films and records in 16:9 */
+export const PICTURE_16_9 = { width: 16, height: 9 };
+
 /**
  * Where a picture of `picture` size lies in a view of `view` size: `contain` shows it whole with
  * bands, `cover` fills the view and crops it. Fractions of the picture to view points, and back

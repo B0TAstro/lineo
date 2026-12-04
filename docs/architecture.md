@@ -93,7 +93,7 @@ app/  →  features/  →  sports/  →  shared/
 - **`app/`** : les routes expo-router (`index`, `create`, `join`, `match`, `settings`). Minces : elles lisent leurs paramètres et affichent un écran. `match` vérifie le lien de session avant de démarrer.
 - **`features/`** : une fonctionnalité = un dossier complet, entré par son `index.ts`.
 - **`sports/tennis/`** : ce qui changerait d'un sport à l'autre : la machine à états du score, les libellés, les annonces attendues, le format du match, le terrain.
-- **`shared/`** : ce qui ne connaît aucun métier : le design system (`ui/`), le `Store` et `base64url` (`lib/`), les fichiers et le hasard (`native/`).
+- **`shared/`** : ce qui ne connaît aucun métier : le design system (`ui/`), le `Store` et `base64url` (`lib/`), les fichiers, le hasard et l'orientation de l'écran (`native/`).
 
 Chaque fonctionnalité a les mêmes sous-dossiers :
 
@@ -101,7 +101,7 @@ Chaque fonctionnalité a les mêmes sous-dossiers :
 |---|---|---|
 | `logic/` | TypeScript pur | Ni React, ni React Native, ni Expo, ni lib native : il tourne sans téléphone |
 | `native/` | Une brique native derrière une interface (caméra, BLE, Vosk, OpenCV) | Seul endroit qui touche la lib native |
-| `ui/` | Composants et écrans | |
+| `ui/` | Les écrans à la racine, leurs sous-composants dans `ui/components/` | La logique pure qu'un écran calcule va dans `logic/` |
 | `use*.ts` | Hooks : la colle entre logic, native et React | |
 | `index.ts` | Ce que le reste de l'app a le droit d'utiliser | Seule porte d'entrée |
 
@@ -123,18 +123,18 @@ court · device · score · session · settings · voice : aucune
 
 | Fonctionnalité | Ce qu'elle fait | Pièces principales |
 |---|---|---|
-| **session** | Hôte et invités : le journal d'événements, le protocole chiffré, les liens Bluetooth et Wi-Fi, les écrans Créer, Rejoindre et l'invitation (QR et phrase) | `SessionHost`, `SessionGuest`, `logic/hostLog`, `logic/matchLog` (`replayLog` : le score dérivé du journal), `logic/SealedCodec`, `logic/linkHealth`, `logic/chooseLink`, `logic/sessionPhrase`, `native/ble/`, `native/wifi/`. Voir [`session.md`](session.md) |
+| **session** | Hôte et invités : le journal d'événements, le protocole chiffré, les liens Bluetooth et Wi-Fi, les écrans Créer, Rejoindre et l'invitation (QR et phrase) | `SessionHost`, `SessionGuest`, `logic/hostLog`, `logic/matchLog` (`replayLog` : le score dérivé du journal), `logic/SealedCodec`, `logic/linkHealth`, `logic/chooseLink`, `logic/linkStatus` (l'état du lien à l'écran), `logic/sessionPhrase`, `logic/doublesDraft` (les équipes en cours de saisie), `native/ble/`, `native/wifi/`, `ui/CreateSessionScreen`, `ui/JoinSessionScreen`, `ui/InviteOverlay`. Voir [`session.md`](session.md) |
 | **recording** | Un fichier par point : la caméra du match, l'enregistreur, la file des clips gardés, les permissions caméra et micro | `ClipRecorder`, `logic/ClipBuffer`, `logic/timeline` (un point fait de plusieurs fichiers), `useMatchCamera`, `useClipsFromLog`. Voir [`recording.md`](recording.md) |
-| **replay** | Le VAR : le lecteur (ralenti, image par image, zoom), le panneau de décision, la carte « Lecture assistée », les vidéos test en dev | `ui/ReplayScreen`, `ui/ClipPlayer`, `ui/components/DecisionPanel`, `ui/components/AssistedReading`, `logic/outcome` (le choix des joueurs devient des événements), `logic/varSummary` |
-| **score** | L'affichage du score pendant le match : points, jeux de chaque set, pastille sur le joueur qui sert, boutons + et − | `ui/ScoreDisplay` |
+| **replay** | Le VAR : le lecteur (ralenti, image par image, zoom), le panneau de décision, la carte « Lecture assistée », les vidéos test en dev | `ui/ReplayScreen`, `ui/components/ClipPlayer` (`ClipVideos` pour les fichiers empilés, `PlayerChrome` pour les commandes), `ui/components/DecisionPanel`, `ui/components/AssistedReading`, `useClipPlayback` (le temps à l'écran, d'un fichier à l'autre), `useDevVideos`, `logic/outcome` (le choix des joueurs devient des événements), `logic/varSummary` |
+| **score** | L'affichage du score pendant le match : points, jeux de chaque set, pastille sur le joueur qui sert, boutons + et − | `ui/ScoreDisplay` (`ui/components/SideScore`, `ui/components/PointButton`) |
 | **voice** | L'annonce du serveur devient un point : Vosk en grammaire contrainte, comparaison aux deux scores possibles | `VoiceListener`, `logic/grammar`, `logic/normalize`, `logic/similarity`, `logic/match` |
 | **sound-peaks** | Les sons forts d'un clip (frappe, rebond), marqués sur la barre du replay | `logic/soundPeaks`, module `sound-levels` |
-| **ball-tracking** | La balle suivie dans le replay : candidats OpenCV, arcs paraboliques, trajectoire, rebonds probables, gardés pour tout le match | `ReplayBallTracker`, `PointTracks`, `logic/candidates`, `logic/findArcs`, `logic/linkArcs`, `logic/trackClip`, `logic/findBounces`. Voir [`tracking.md`](tracking.md) |
-| **court** | Le court : calibré à la main (4 coins), trouvé dans l'image, homographie, lignes sur l'aperçu et le replay, rebond mesuré en centimètres | `CourtCalibration`, `CourtFinder`, `logic/fitCourt`, `logic/homography`, `logic/pictureToCourt`, `logic/readBounce`, `logic/assistedReading`, `ui/CalibrationLayer`. Voir [`court.md`](court.md) et [`bounce.md`](bounce.md) |
+| **ball-tracking** | La balle suivie dans le replay : candidats OpenCV, arcs paraboliques, trajectoire, rebonds probables, gardés pour tout le match | `ReplayBallTracker`, `logic/PointTracks`, `native/BallDetector` (l'interface du détecteur, `native/OpenCvDetector` l'implémente), `logic/candidates`, `logic/findArcs`, `logic/linkArcs`, `logic/trackClip`, `logic/findBounces`. Voir [`tracking.md`](tracking.md) |
+| **court** | Le court : calibré à la main (4 coins), trouvé dans l'image, homographie, lignes sur l'aperçu et le replay, rebond mesuré en centimètres | `CourtCalibration`, `CourtFinder`, `logic/fitCourt`, `logic/homography`, `logic/pictureToCourt`, `logic/readBounce`, `logic/assistedReading`, `ui/CalibrationLayer` (`useCornerPlacement`, `ui/components/Loupe`), `ui/components/CourtLinesOverlay`. Voir [`court.md`](court.md) et [`bounce.md`](bounce.md) |
 | **device** | Le téléphone lui-même : chauffe, batterie, place libre, vibrations | `DeviceHealth`, `logic/health`, `logic/storage`, `native/haptics`, module `thermal-state` |
-| **settings** | Les Paramètres, seul fichier gardé entre deux lancements ; conditions d'utilisation et confidentialité | `AppSettings`, `logic/settings`, `logic/legal`, `ui/SettingsScreen`, `ui/LegalScreen` |
+| **settings** | Les Paramètres, seul fichier gardé entre deux lancements ; conditions d'utilisation et confidentialité | `AppSettings`, `logic/settings`, `logic/legal`, `ui/SettingsScreen` (`ui/components/SelectRow`), `ui/LegalScreen` |
 | **home** | L'accueil, et l'écran de premier lancement (accord RGPD, puis caméra et micro) | `ui/HomeScreen`, `ui/WelcomeScreen` |
-| **match** | L'écran de match, qui assemble toutes les autres ; la fin de match | `ui/MatchScreen`, `ui/MatchInfo` (aperçu caméra, calibrage, liens), `ui/MatchEndScreen`, `logic/MatchClock`, `logic/handPoints`, `useMatchFeedback` |
+| **match** | L'écran de match, qui assemble toutes les autres ; la fin de match | `ui/MatchScreen`, `ui/components/MatchInfo` (aperçu caméra, calibrage, liens), `ui/components/MatchControls`, `ui/MatchEndScreen`, `logic/MatchClock`, `logic/handPoints`, `useFilmFps` (30 i/s au point suivant quand il chauffe), `useFoundCourt`, `usePointControls`, `useMatchFeedback` |
 
 `sports/tennis` : `stateMachine` (points, égalité, avantage, point décisif, jeux, sets, tie-break, super tie-break, rotation des serveurs en simple et en double), `matchSetup` (du formulaire au format du match), `labels`, `announce` (les formulations attendues par la voix), `court` (lieu, surface, format : le terrain).
 

@@ -2,20 +2,19 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Camera, useCameraPermission } from 'react-native-vision-camera';
+import { useCameraPermission } from 'react-native-vision-camera';
 
 import { Button } from '@/shared/ui/Button';
-import { Icon } from '@/shared/ui/Icon';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { ScreenTitle } from '@/shared/ui/ScreenTitle';
 import { SectionLabel } from '@/shared/ui/SectionLabel';
 import { TextField } from '@/shared/ui/TextField';
-import { colors, fonts, hairline, radiusCard, space, type } from '@/shared/ui/theme';
+import { colors, fonts, space, type } from '@/shared/ui/theme';
 
-import ScanCorner from '../../../../assets/images/scan-corner.svg';
 import { useGuestJoin } from '../useGuestJoin';
 import { usePhraseJoin } from '../usePhraseJoin';
 import { useQrJoin } from '../useQrJoin';
+import { ScanFrame } from './components/ScanFrame';
 
 /**
  * Joining a session (design.md §5.3): the host's QR code, or its phrase. Also reached through
@@ -37,27 +36,7 @@ export function JoinSessionScreen() {
       <View style={styles.content}>
         <ScreenTitle section="Session" title="Rejoindre" />
 
-        <View style={styles.scanner}>
-          {hasPermission ? (
-            <Camera
-              style={StyleSheet.absoluteFill}
-              device="back"
-              isActive
-              outputs={[qr.scanner]}
-              resizeMode="cover"
-            />
-          ) : (
-            <View style={styles.placeholder}>
-              <Icon name="qr" size={36} color={colors.textSoft} />
-              <Text style={styles.aim}>Visez le QR code du téléphone hôte</Text>
-            </View>
-          )}
-          {CORNERS.map((corner) => (
-            <View key={corner.rotate} style={[styles.corner, corner.place]}>
-              <ScanCorner style={{ transform: [{ rotate: corner.rotate }] }} />
-            </View>
-          ))}
-        </View>
+        <ScanFrame hasPermission={hasPermission} scanner={qr.scanner} />
 
         {qr.invalid && <Text style={styles.invalid}>Ce n’est pas un code de session Lineo.</Text>}
 
@@ -89,28 +68,9 @@ export function JoinSessionScreen() {
   );
 }
 
-/** The same lemon corner, turned for each corner of the viewfinder (Figma) */
-const CORNERS = [
-  { rotate: '0deg', place: { top: 39, left: 47 } },
-  { rotate: '90deg', place: { top: 39, right: 47 } },
-  { rotate: '180deg', place: { bottom: 39, right: 47 } },
-  { rotate: '270deg', place: { bottom: 39, left: 47 } },
-] as const;
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { flex: 1, paddingHorizontal: space.l, paddingTop: space.l, gap: space.l },
-  scanner: {
-    height: 320,
-    borderRadius: radiusCard,
-    borderWidth: hairline,
-    borderColor: colors.divider,
-    backgroundColor: colors.card,
-    overflow: 'hidden',
-  },
-  placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 },
-  aim: { ...type.body, color: colors.textBright },
-  corner: { position: 'absolute' },
   invalid: { fontFamily: fonts.light, fontSize: 15, color: colors.text },
   field: { gap: space.sm },
   hint: { ...type.hint, color: colors.textSoft },

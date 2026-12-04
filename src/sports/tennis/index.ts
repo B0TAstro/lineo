@@ -1,7 +1,7 @@
 export { expectedPhrasings, fullScorePhrasings } from './announce';
 export type { Court, Format, Surface, Terrain } from './court';
 export { formatOf } from './court';
-export { pointText, roleLabel, scoreLabel, sideName } from './labels';
+export { pointText, roleLabel, scoreLabel, setLabel, sideName } from './labels';
 export { teamPlayers } from './sides';
 export type { MatchSetup, SetupForm } from './matchSetup';
 export type { SetScore } from './setScores';

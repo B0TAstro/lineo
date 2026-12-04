@@ -8,9 +8,9 @@ import { isLocalEndpoint } from './logic/joinLink';
 import { type LinkHealth, linkHealth } from './logic/linkHealth';
 import type { LoggedEvent, MatchEvent } from './logic/matchLog';
 import type { GuestMessage, HostMessage } from './logic/messages';
+import { completeForm } from './logic/setup';
 import type { GuestTransport, LinkKind, LinkStatus } from './native/Transport';
 import type { WifiGuest } from './native/wifi/WifiGuest';
-import { completeForm } from './setup';
 
 type In = HostMessage<SetupForm>;
 type GuestCodec = Codec<In, GuestMessage>;

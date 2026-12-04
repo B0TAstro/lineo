@@ -1,16 +1,17 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 
 import type { PointTracks } from '@/features/ball-tracking';
 import { type Calibration, type CourtGeometry, useClipCourt } from '@/features/court';
 import { DEV_TOOLS } from '@/shared/lib/devTools';
 import type { Terrain } from '@/sports/tennis';
 
-import { ClipPlayer } from './ClipPlayer';
-import { DecisionPanel, decisionPanelWidth, type Side } from './components/DecisionPanel';
+import { ClipPlayer } from './components/ClipPlayer';
+import { DecisionPanel, type Side } from './components/DecisionPanel';
 import type { PointNav } from './components/PlayerTopBar';
+import { decisionPanelWidth } from '../logic/decisionPanelWidth';
 import type { ReplayOutcome } from '../logic/outcome';
 import type { ReplayClip } from '../logic/toReplayClips';
-import { loadDevVideos } from '../native/loadDevVideos';
+import { useDevVideos } from '../useDevVideos';
 
 type Props = {
   clips: readonly ReplayClip[];
@@ -39,14 +40,6 @@ const DEV_COURT = {
   missing: 'court introuvable',
 } as const;
 
-/** Shown when `npm run dev:videos` has not been run on this phone */
-const NO_DEV_VIDEOS: ReplayClip = {
-  key: 'dev-none',
-  title: 'Aucune vidéo test',
-  subtitle: 'npm run dev:videos',
-  segments: [],
-};
-
 export const ReplayScreen = memo(function ReplayScreen({
   clips,
   initialIndex,
@@ -62,30 +55,21 @@ export const ReplayScreen = memo(function ReplayScreen({
   onOutcome,
   onClose,
 }: Props) {
-  const [index, setIndex] = useState(initialIndex);
   // Dev builds only: test videos instead of the match's points
-  const [devClips, setDevClips] = useState<ReplayClip[]>();
-
-  const shown = devClips ?? clips;
+  const {
+    shown,
+    index,
+    setIndex,
+    dev,
+    toggle: toggleDevVideos,
+  } = useDevVideos(clips, initialIndex);
   const clip = shown[index];
   // A test video has its own court, found in the video: this camera did not film it
-  const devCourt = useClipCourt(devClips ? clip?.segments[0] : undefined, terrain);
+  const devCourt = useClipCourt(dev ? clip?.segments[0] : undefined, terrain);
   if (!clip) return null;
 
-  const toggleDevVideos = () => {
-    if (devClips) {
-      setDevClips(undefined);
-      setIndex(initialIndex);
-      return;
-    }
-    void loadDevVideos().then((videos) => {
-      setDevClips(videos.length > 0 ? videos : [NO_DEV_VIDEOS]);
-      setIndex(0);
-    });
-  };
-
   const point: PointNav = {
-    section: `${clip.subtitle} · ${index + 1}/${shown.length}${devClips && clip.segments.length > 0 ? ` · ${DEV_COURT[devCourt.status]}` : ''}`,
+    section: `${clip.subtitle} · ${index + 1}/${shown.length}${dev && clip.segments.length > 0 ? ` · ${DEV_COURT[devCourt.status]}` : ''}`,
     title: clip.title,
     onPrevious: index > 0 ? () => setIndex(index - 1) : undefined,
     onNext: index < shown.length - 1 ? () => setIndex(index + 1) : undefined,
@@ -97,8 +81,8 @@ export const ReplayScreen = memo(function ReplayScreen({
       fps={clip.fps ?? fps}
       terrain={terrain}
       tracks={tracks}
-      courtLines={devClips ? devCourt.geometry : courtLines}
-      calibration={devClips ? devCourt.calibration : calibration}
+      courtLines={dev ? devCourt.geometry : courtLines}
+      calibration={dev ? devCourt.calibration : calibration}
       assistedReading={assistedReading}
       trackingShowsCourt={trackingShowsCourt}
       replayStart={replayStart}
@@ -106,11 +90,11 @@ export const ReplayScreen = memo(function ReplayScreen({
       panelWidth={decisionPanelWidth(sides)}
       renderPanel={
         // A test video is not a point of the match: nothing to decide
-        devClips
+        dev
           ? undefined
           : (close) => <DecisionPanel sides={sides} onOutcome={onOutcome} onClose={close} />
       }
-      devVideos={DEV_TOOLS ? { on: devClips !== undefined, onToggle: toggleDevVideos } : undefined}
+      devVideos={DEV_TOOLS ? { on: dev, onToggle: toggleDevVideos } : undefined}
       onClose={onClose}
     />
   );

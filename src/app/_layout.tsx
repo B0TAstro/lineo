@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { useOrientation } from '@/shared/ui/orientation';
+import { useOrientation } from '@/shared/native/orientation';
 import { colors } from '@/shared/ui/theme';
 
 export default function RootLayout() {

@@ -4,7 +4,7 @@ import type { CourtConfig } from './logic/courtConfig';
 import type { Calibration } from './logic/courtGeometry';
 import { detectCourt } from './logic/detectCourt';
 import type { ReadStills } from './native/ClipStills';
-import type { CreateLineMask } from './native/OpenCvLineMask';
+import type { CreateLineMask } from './native/LineMask';
 
 /** A file the camera has finished writing; `startedAt`: when it started (`Date.now()`) */
 export type CourtClip = { path: string; durationS: number; startedAt: number };

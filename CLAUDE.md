@@ -75,9 +75,10 @@ src/
 ├── sports/tennis/     machine à états du score, libellés, annonces, format, terrain (lieu, surface, format)
 ├── shared/            ce qui ne connaît aucun métier
 │   ├── ui/            design system : theme, motion, Tappable, Button, Chip, TextField, Toggle, IconButton, Icon, Logo,
-│   │                  ScreenTitle, StatusDot, ServeDot, MessageScreen, QrCode, Fade, ZoomableView, orientation
-│   ├── lib/           TS pur : Store (pattern Observer), base64url, devTools
-│   └── native/        files, random, useAppActive
+│   │                  Card, ScreenHeader, ScreenTitle, SectionLabel, StatusDot, ServeDot, MessageScreen, QrCode, Fade,
+│   │                  ZoomableView
+│   ├── lib/           TS pur : Store (pattern Observer), base64url, geometry, devTools
+│   └── native/        files, random, useAppActive, orientation (paysage pour la session)
 └── types/             svg.d.ts (un .svg importé est un composant, metro.config.js)
 ```
 
@@ -86,7 +87,7 @@ Dans une fonctionnalité, toujours les mêmes sous-dossiers :
 features/<nom>/
 ├── logic/      TypeScript pur, testable sans téléphone
 ├── native/     briques natives derrière une interface (caméra, BLE, Vosk, OpenCV)
-├── ui/         écrans à la racine, leurs sous-composants dans ui/components/ (comme replay/)
+├── ui/         écrans à la racine, leurs sous-composants dans ui/components/ ; la logique pure d'un écran va dans logic/
 ├── use*.ts     hooks : la colle entre logic, native et React
 └── index.ts    ce que le reste de l'app a le droit d'utiliser
 ```

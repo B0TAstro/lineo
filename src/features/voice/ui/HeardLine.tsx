@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { colors, fonts } from '@/shared/ui/theme';
 
-import { heardLine } from '../voiceLabels';
+import { heardLine } from '../logic/heardLine';
 import type { VoiceListener } from '../VoiceListener';
 
 /**

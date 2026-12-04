@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { Circle, Rect } from 'react-native-svg';
 
-import type { AssistedReading as Reading, BoundaryLine } from '@/features/court';
+import type { AssistedReading as Reading } from '@/features/court';
 import { Icon } from '@/shared/ui/Icon';
 import { fadeIn, resize } from '@/shared/ui/motion';
 import { SectionLabel } from '@/shared/ui/SectionLabel';
@@ -17,22 +17,13 @@ import {
   type,
 } from '@/shared/ui/theme';
 
-/** Between 40 and 60 %, the reading says it cannot tell (design.md §5.7) */
-const UNSURE = { from: 0.4, to: 0.6 };
+import { distance, LINE, percent, UNSURE, verdictWord } from '../../logic/readingWords';
+
 const GAUGE = { width: 208, height: 14 };
 /** The close button is 28 pt: touched 64 pt around it */
 const CLOSE = 28;
 /** The folded reading, about 34 pt high: touched 64 pt high */
 const PILL_SLOP = { top: (touch - 34) / 2, bottom: (touch - 34) / 2 };
-
-const LINE: Record<BoundaryLine, string> = { sideline: 'de côté', baseline: 'de fond' };
-/** « 4 cm à l’extérieur »: beyond the line's outer edge, or short of it */
-const distance = (outBy: number) =>
-  `${Math.round(Math.abs(outBy))} cm ${outBy > 0 ? 'à l’extérieur' : 'à l’intérieur'}`;
-
-const verdictWord = (share: number) =>
-  share >= UNSURE.to ? 'dehors' : share <= UNSURE.from ? 'dedans' : 'incertain';
-const percent = (share: number) => Math.round((share >= 0.5 ? share : 1 - share) * 100);
 
 /**
  * The assisted reading over the replay, in three states (design: Match · Replay, lecture assistée):

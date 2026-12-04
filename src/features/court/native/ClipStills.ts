@@ -1,4 +1,4 @@
-import type { CourtImage } from './OpenCvLineMask';
+import type { CourtImage } from './LineMask';
 import { clipReader } from '../../../../modules/clip-frames';
 
 /** Long side of the pictures the court is looked for in: the size the settings were measured at */

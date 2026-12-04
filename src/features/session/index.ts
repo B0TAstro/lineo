@@ -1,11 +1,11 @@
 export type { MatchSession, Session } from './Session';
-export type { LinkSummary } from './linkStatus';
-export { linkStatus } from './linkStatus';
+export type { LinkSummary } from './logic/linkStatus';
+export { linkStatus } from './logic/linkStatus';
 export { toSession } from './logic/joinLink';
 export { readPhrase } from './logic/sessionPhrase';
 export type { LoggedEvent, MatchEvent, MatchView } from './logic/matchLog';
 export { replayLog } from './logic/matchLog';
-export { decodeForm } from './setup';
+export { decodeForm } from './logic/setup';
 export { CreateSessionScreen } from './ui/CreateSessionScreen';
 export { InviteOverlay } from './ui/InviteOverlay';
 export { JoinSessionScreen } from './ui/JoinSessionScreen';

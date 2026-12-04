@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,7 +9,6 @@ import { Card } from '@/shared/ui/Card';
 import { Icon } from '@/shared/ui/Icon';
 import { fadeIn, rise } from '@/shared/ui/motion';
 import { SectionLabel } from '@/shared/ui/SectionLabel';
-import { ServeDot } from '@/shared/ui/ServeDot';
 import { colors, fonts, hairline, radius, space, type } from '@/shared/ui/theme';
 import {
   type MatchState,
@@ -19,6 +18,10 @@ import {
   teamPlayers,
 } from '@/sports/tennis';
 
+import { HandPointsList } from './components/HandPointsList';
+import { SetTable } from './components/SetTable';
+import { SummaryFigure } from './components/SummaryFigure';
+import { formatDuration } from '../logic/formatDuration';
 import type { HandPoint } from '../logic/handPoints';
 
 /**
@@ -46,53 +49,15 @@ export function MatchEndScreen({
   averageVarMs: number | undefined;
 }) {
   const winner = state.matchWonBy as SideId;
-  const [a, b] = state.config.sides;
-  // Doubles: the players of each team, under its name
-  const playersOf = (id: SideId) => teamPlayers(state, id)?.map((player) => player.name) ?? [];
-  const winnerPlayers = playersOf(winner);
-  // Five sets do not fit at the size of three: narrower columns
-  const narrow = sets.length > 3;
+  // Doubles: the winning team's players, under its name
+  const winnerPlayers = teamPlayers(state, winner)?.map((player) => player.name) ?? [];
   const subtitle = [
     winnerPlayers.length > 0 ? winnerPlayers.join(' et ') : undefined,
     `en ${sets.length} set${sets.length > 1 ? 's' : ''}`,
-    duration(durationMs),
+    formatDuration(durationMs),
   ]
     .filter(Boolean)
     .join(' · ');
-  // The deciding set of a match with a super tie-break is the tie-break itself
-  const decider = 2 * state.config.setsToWinMatch - 2;
-  const setLabel = (i: number) =>
-    state.config.superTieBreakTarget !== null && i === decider ? 'Super TB' : `Set ${i + 1}`;
-
-  const row = (id: SideId) => {
-    const won = id === winner;
-    const players = playersOf(id);
-    return (
-      <View style={styles.row}>
-        <View style={styles.who}>
-          <View style={styles.nameLine}>
-            {won && <ServeDot size={8} />}
-            <Text style={[styles.name, !won && styles.nameLost]} numberOfLines={1}>
-              {sideName(state, id)}
-            </Text>
-          </View>
-          {players.length > 0 && <Text style={styles.players}>{players.join(' · ')}</Text>}
-        </View>
-        {sets.map((set, i) => {
-          const other = id === a.id ? b.id : a.id;
-          const tookIt = (set[id] ?? 0) > (set[other] ?? 0);
-          return (
-            <Text
-              key={i}
-              style={[styles.games, narrow && styles.gamesNarrow, !tookIt && styles.gamesLost]}
-            >
-              {set[id] ?? 0}
-            </Text>
-          );
-        })}
-      </View>
-    );
-  };
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom', 'left', 'right']}>
@@ -107,52 +72,23 @@ export function MatchEndScreen({
           </Animated.View>
 
           <Animated.View entering={rise(1)} style={styles.table}>
-            {row(winner)}
-            <View style={styles.rule} />
-            {row(winner === a.id ? b.id : a.id)}
-            <View style={styles.row}>
-              <View style={styles.who} />
-              {sets.map((_, i) => (
-                <Text key={i} style={[styles.setLabel, narrow && styles.setLabelNarrow]}>
-                  {setLabel(i)}
-                </Text>
-              ))}
-            </View>
+            <SetTable state={state} sets={sets} />
           </Animated.View>
         </View>
 
         <Animated.View entering={rise(2)} style={styles.right}>
           <Card>
-            <Figure label="Durée" value={duration(durationMs)} />
-            <Figure label="Points revus au VAR" value={String(vars.reviewed)} />
-            <Figure
+            <SummaryFigure label="Durée" value={formatDuration(durationMs)} />
+            <SummaryFigure label="Points revus au VAR" value={String(vars.reviewed)} />
+            <SummaryFigure
               label="Litiges réglés sans rejouer"
               value={`${vars.settled} sur ${vars.closed}`}
               accent
               last
             />
           </Card>
-          {/* Every + and − tapped by hand, only when there were some: 3 lines, the rest scrolls */}
-          {handPoints.length > 0 && (
-            <View style={styles.handBlock}>
-              <Text style={styles.caption}>Points à la main : {handPoints.length}</Text>
-              <ScrollView style={styles.hand} contentContainerStyle={styles.handContent}>
-                {handPoints.map((point, i) => (
-                  <View key={i} style={styles.handRow}>
-                    <Text style={[styles.handSign, !point.added && styles.handRemoved]}>
-                      {point.added ? '+1' : '−1'}
-                    </Text>
-                    <Text style={styles.handName} numberOfLines={1}>
-                      {point.name}
-                    </Text>
-                    <Text style={styles.handDetail} numberOfLines={1}>
-                      {point.score} · {point.phone}
-                    </Text>
-                  </View>
-                ))}
-              </ScrollView>
-            </View>
-          )}
+          {/* Every + and − tapped by hand, only when there were some */}
+          {handPoints.length > 0 && <HandPointsList handPoints={handPoints} />}
           {averageVarMs !== undefined && (
             <Text style={styles.caption}>
               Litiges réglés en moyenne en {Math.round(averageVarMs / 1000)} s après le replay.
@@ -181,36 +117,6 @@ export function MatchEndScreen({
   );
 }
 
-/** One line of the hand points, and the space between two */
-const HAND_LINE = 20;
-const HAND_GAP = 6;
-
-/** 1 h 24, or 42 min under an hour */
-function duration(ms: number): string {
-  const minutes = Math.max(0, Math.round(ms / 60000));
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
-}
-
-function Figure({
-  label,
-  value,
-  accent,
-  last,
-}: {
-  label: string;
-  value: string;
-  accent?: boolean;
-  last?: boolean;
-}) {
-  return (
-    <View style={[styles.figure, !last && styles.figureLine]}>
-      <Text style={styles.figureLabel}>{label}</Text>
-      <Text style={[styles.figureValue, accent && styles.figureAccent]}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -231,63 +137,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.light, fontSize: 40, letterSpacing: -0.8, color: colors.text },
   subtitle: { fontFamily: fonts.light, fontSize: 15, color: colors.textDim },
   table: { marginTop: 18 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  who: { width: 140 },
-  nameLine: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-  name: {
-    fontFamily: fonts.medium,
-    fontSize: 18,
-    letterSpacing: 1.44,
-    textTransform: 'uppercase',
-    color: colors.text,
-  },
-  nameLost: { color: 'rgba(255,255,255,0.5)' },
-  players: { ...type.caption, color: colors.textDim, marginTop: 2 },
-  games: {
-    width: 66,
-    textAlign: 'center',
-    fontFamily: fonts.regular,
-    fontSize: 48,
-    color: colors.text,
-    fontVariant: ['tabular-nums'],
-  },
-  gamesLost: { color: 'rgba(255,255,255,0.3)' },
-  gamesNarrow: { width: 48, fontSize: 38 },
-  rule: { height: 1, backgroundColor: colors.divider },
-  setLabelNarrow: { width: 48 },
-  setLabel: {
-    width: 66,
-    textAlign: 'center',
-    ...type.caption,
-    color: colors.textDim,
-  },
   right: { width: 278, gap: space.sm },
-  figure: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  figureLine: { borderBottomWidth: hairline, borderBottomColor: colors.divider },
-  figureLabel: { ...type.detail, color: colors.textDim },
-  figureValue: { fontFamily: fonts.light, fontSize: 20, color: colors.text },
-  figureAccent: { color: colors.accent },
   caption: { ...type.caption, color: colors.textDim },
-  handBlock: { gap: 6 },
-  // 3 lines of 20, 6 apart: the rest scrolls
-  hand: { maxHeight: 3 * HAND_LINE + 2 * HAND_GAP, flexGrow: 0 },
-  handContent: { gap: HAND_GAP },
-  handRow: { height: HAND_LINE, flexDirection: 'row', alignItems: 'center', gap: space.s },
-  handSign: {
-    width: 26,
-    fontFamily: fonts.medium,
-    fontSize: 13,
-    color: colors.accent,
-    fontVariant: ['tabular-nums'],
-  },
-  handRemoved: { color: colors.warning },
-  handName: { flex: 1, ...type.small, color: colors.text },
-  handDetail: { ...type.caption, color: colors.textDim },
   footer: { flexDirection: 'row', gap: space.xxl, marginTop: space.m },
   deleted: {
     flex: 1,

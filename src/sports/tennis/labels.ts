@@ -30,3 +30,11 @@ export function scoreLabel(state: MatchState): string {
   const game = (state.games[a.id] ?? 0) + (state.games[b.id] ?? 0) + 1;
   return `Set ${set} · Jeu ${game} · ${points}`;
 }
+
+/** Under the games on the match screen: the set being played, the tie-break, or the end */
+export function setLabel(state: MatchState, finished: number): string {
+  if (state.matchWonBy !== undefined) return 'Match terminé';
+  if (state.tieBreak?.isSuper) return 'Super tie-break';
+  if (state.tieBreak !== undefined) return 'Tie-break';
+  return `Set ${finished + 1}`;
+}

@@ -39,3 +39,10 @@ export function toBallPoint(
     ...(ball.flight !== undefined && { flight: ball.flight }),
   };
 }
+
+/** A point of a file's path, placed in the point: the file starts `offsetS` into it */
+export const shifted = (point: BallPoint, offsetS: number): BallPoint => ({
+  ...point,
+  t: point.t + offsetS,
+  ...(point.flight !== undefined && { flight: point.flight + offsetS }),
+});

@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { colors, fonts, opacity, radiusPill, space, touch } from '@/shared/ui/theme';
 
+import { type Rate, rateLabel } from '../../logic/rate';
+
 /**
  * A tool is 40 × 36 pt, the speed about 44 × 20: each touched 64 pt high, and on the sides up to
  * half the gap, so two zones never overlap
@@ -15,13 +17,6 @@ const TOOL_SLOP = {
   right: GAP / 2,
 };
 const RATE_SLOP = { top: (touch - 20) / 2, bottom: (touch - 20) / 2, left: GAP / 2, right: 10 };
-
-/** Each tap goes to the next speed: x1, x0,5, x0,25, then x1 again */
-export const RATES = [1, 0.5, 0.25] as const;
-export type Rate = (typeof RATES)[number];
-
-export const nextRate = (rate: Rate): Rate => RATES[(RATES.indexOf(rate) + 1) % RATES.length] ?? 1;
-const rateLabel = (rate: Rate) => `x${String(rate).replace('.', ',')}`;
 
 /** At the end of the seek bar: the ball tracking (with the court lines, once calibrated), the sound, the speed */
 export function PlayerTools({

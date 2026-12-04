@@ -5,61 +5,13 @@ import { SectionLabel } from '@/shared/ui/SectionLabel';
 import { TextField } from '@/shared/ui/TextField';
 import { colors, fonts, space } from '@/shared/ui/theme';
 
-/**
- * A doubles session as it is being set: the two team names, who plays in which, and who serves
- * first for each team. The four then serve in turn: the first server, the other team's first,
- * the first server's partner, the other team's second
- */
-export type DoublesDraft = {
-  teams: { A: string; B: string };
-  players: { name: string; team: 'A' | 'B' }[];
-  /** Index in `players`: serves the first game of the match */
-  firstServer: number;
-  /** Index in `players`: serves first for the other team (the second game) */
-  otherServer: number;
-};
-
-export const DEFAULT_DOUBLES: DoublesDraft = {
-  teams: { A: 'Équipe A', B: 'Équipe B' },
-  players: [
-    { name: '', team: 'A' },
-    { name: '', team: 'A' },
-    { name: '', team: 'B' },
-    { name: '', team: 'B' },
-  ],
-  firstServer: 0,
-  otherServer: 2,
-};
-
-const other = (team: 'A' | 'B') => (team === 'A' ? 'B' : 'A');
-const members = (draft: DoublesDraft, team: 'A' | 'B') =>
-  draft.players.flatMap((player, index) => (player.team === team ? [index] : []));
-
-/** Two players in each team: a doubles match can start */
-export const teamsReady = (draft: DoublesDraft) =>
-  members(draft, 'A').length === 2 && members(draft, 'B').length === 2;
-
-/** Who serves first for the other team: the one picked if still in it, else its first player */
-function otherFirst(draft: DoublesDraft): number | undefined {
-  const team = other(draft.players[draft.firstServer]?.team ?? 'A');
-  const inIt = members(draft, team);
-  return inIt.includes(draft.otherServer) ? draft.otherServer : inIt[0];
-}
-
-/** Each team's players in serving order, the one who serves first for it first */
-export function servingOrder(draft: DoublesDraft): { A: string[]; B: string[] } {
-  const leads = [draft.firstServer, otherFirst(draft)];
-  const team = (side: 'A' | 'B') => {
-    const inIt = members(draft, side);
-    const lead = inIt.find((index) => leads.includes(index));
-    return [...inIt.filter((i) => i === lead), ...inIt.filter((i) => i !== lead)].map(
-      // A blank name gets its default here, from its own place: once reordered, « Joueur 2 »
-      // chosen to serve first would otherwise be renamed « Joueur 1 »
-      (index) => draft.players[index]?.name.trim() || `Joueur ${index + 1}`,
-    );
-  };
-  return { A: team('A'), B: team('B') };
-}
+import {
+  type DoublesDraft,
+  members,
+  otherFirst,
+  otherTeam,
+  teamsReady,
+} from '../../logic/doublesDraft';
 
 /** Step 3 of a doubles session: the two team names, who plays in which, who serves first */
 export function DoublesTeams({
@@ -76,7 +28,7 @@ export function DoublesTeams({
     });
   const playerName = (index: number) => draft.players[index]?.name || `Joueur ${index + 1}`;
   const firstTeam = draft.players[draft.firstServer]?.team ?? 'A';
-  const otherTeam = other(firstTeam);
+  const secondTeam = otherTeam(firstTeam);
   const otherLead = otherFirst(draft);
 
   return (
@@ -146,10 +98,10 @@ export function DoublesTeams({
 
       <View style={styles.field}>
         <SectionLabel>
-          Premier serveur · {draft.teams[otherTeam] || `Équipe ${otherTeam}`}
+          Premier serveur · {draft.teams[secondTeam] || `Équipe ${secondTeam}`}
         </SectionLabel>
         <View style={styles.servers}>
-          {members(draft, otherTeam).map((i) => (
+          {members(draft, secondTeam).map((i) => (
             <Chip
               key={i}
               label={playerName(i)}

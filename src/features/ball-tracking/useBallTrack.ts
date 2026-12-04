@@ -3,10 +3,10 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Timeline } from '@/features/recording';
 import type { Terrain } from '@/sports/tennis';
 
+import type { PointTracks } from './logic/PointTracks';
 import { trackingConfig } from './logic/trackingConfig';
 import { nativeClipFrames } from './native/ClipFrames';
 import { createOpenCvDetector } from './native/OpenCvDetector';
-import type { PointTracks } from './PointTracks';
 import { type BallTrackState, ReplayBallTracker } from './ReplayBallTracker';
 
 /** The time on screen, as the player keeps it: read when it changes, never drawn for */

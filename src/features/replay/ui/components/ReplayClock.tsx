@@ -3,6 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 import type { Playhead } from '@/features/ball-tracking';
 import { colors, type } from '@/shared/ui/theme';
 
+import { clockText } from '../../logic/clockText';
 import { usePlayhead } from '../../usePlayhead';
 
 /** « 0:02 / 0:09 »: drawn again once a second, not at every frame */
@@ -10,15 +11,9 @@ export function ReplayClock({ playhead, totalS }: { playhead: Playhead; totalS: 
   const second = usePlayhead(playhead, (t) => Math.max(0, Math.floor(t)));
   return (
     <Text style={styles.time}>
-      {clock(second)} / {clock(totalS)}
+      {clockText(second)} / {clockText(totalS)}
     </Text>
   );
-}
-
-/** 0:02 */
-function clock(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 const styles = StyleSheet.create({

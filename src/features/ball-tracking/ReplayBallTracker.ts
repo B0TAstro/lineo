@@ -1,14 +1,14 @@
 import { locate, type Timeline } from '@/features/recording';
 import { Store } from '@/shared/lib/Store';
 
-import type { FrameCandidates } from './logic/arc';
+import { addFrames, SAME_FRAME_S } from './logic/addFrames';
 import { type BallConfig } from './logic/ballConfig';
-import { type BallPoint, toBallPoint } from './logic/ballPoint';
+import { type BallPoint, shifted, toBallPoint } from './logic/ballPoint';
+import type { FileTrack, PointTrack } from './logic/PointTracks';
 import { firstGap, spanAt, withSpan } from './logic/spans';
 import { trackClip } from './logic/trackClip';
+import type { BallDetector } from './native/BallDetector';
 import type { ClipFrames } from './native/ClipFrames';
-import type { BallDetector } from './native/OpenCvDetector';
-import type { FileTrack, PointTrack } from './PointTracks';
 
 /** Reading starts this long before the time on screen: the ball's path needs what came before. */
 const BEFORE_S = 1.5;
@@ -18,8 +18,6 @@ const AHEAD_S = 1.5;
 const MAX_LAG_S = 0.5;
 /** After such a jump, reading starts this long before the time on screen. */
 const CATCH_UP_S = 0.2;
-/** Half a frame at 120 fps: a frame this close to the time asked for is that frame. */
-const SAME_FRAME_S = 0.004;
 /**
  * The path is worked out again every so many frames read, and once reading has caught up. Not too
  * often, it runs on the JS thread.
@@ -367,32 +365,4 @@ export class ReplayBallTracker {
     this.figures.set({ trackMs: performance.now() - start });
     this.store.set(this.known());
   }
-}
-
-/** A point of a file's path, placed in the point: the file starts `offsetS` into it */
-const shifted = (point: BallPoint, offsetS: number): BallPoint => ({
-  ...point,
-  t: point.t + offsetS,
-  ...(point.flight !== undefined && { flight: point.flight + offsetS }),
-});
-
-/**
- * The frames just judged join those known of the file, in place of what was known at their
- * times. Reading on past everything known, the usual case, only appends: a long point is not
- * copied again at every frame
- */
-function addFrames(file: FileTrack, judged: readonly FrameCandidates[]) {
-  const first = judged[0];
-  const last = judged.at(-1);
-  if (!first || !last) return;
-  const newest = file.frames.at(-1);
-  if (!newest || newest.t < first.t - SAME_FRAME_S) {
-    file.frames.push(...judged);
-    return;
-  }
-  file.frames = [
-    ...file.frames.filter((frame) => frame.t < first.t - SAME_FRAME_S),
-    ...judged,
-    ...file.frames.filter((frame) => frame.t > last.t + SAME_FRAME_S),
-  ];
 }
