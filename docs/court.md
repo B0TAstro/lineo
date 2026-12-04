@@ -100,3 +100,17 @@ flowchart TB
 - Un coin du double qui passe derrière la caméra fait refuser le court trouvé.
 - Pas de correction de la distorsion de l'objectif.
 - Le calcul prend de une à plusieurs secondes ; il est découpé en tranches pour ne pas figer l'app.
+
+## Calibrage manuel (v0.7)
+
+Le secours du court détecté, et l'outil pour ajuster les 4 points trouvés. Maquette « Match · Calibrer ».
+
+- **Sur le flux en direct, plein écran** : dans le panneau Infos, « Calibrer » agrandit l'image caméra en plein écran (la même `Camera`, jamais remontée : l'enregistrement continue), passée de `cover` à `contain` : on voit toute l'image, comme le clip enregistré, et un point placé est une fraction de cette image (en `cover`, l'aperçu rogne et un tap tomberait à côté).
+- **`ui/CalibrationLayer`** : ✕ en haut à gauche (quitte sans rien changer) ; la pastille « CALIBRAGE MANUEL · Touchez les 4 coins du court n / 4 », puis « Glissez chaque coin sur l'angle des lignes » ; en bas « Annuler » (retire le dernier point), « Pivoter » et « Valider » (seulement une fois les 4 points posés : un coin peut se trouver sous ces boutons). Toucher place un point, dans n'importe quel ordre ; toucher un point et glisser le déplace.
+- **Loupe** : en maintenant un point, une loupe ×3 apparaît en haut à gauche (le doigt cache le point), avec l'image en direct, une croix et les lignes. La caméra la dessine avec les images que sa sortie d'images reçoit déjà (`useFrameRenderer` de VisionCamera), sans sortie de plus.
+- **Rectangle visé** : le court double pour des points posés à la main. Un court détecté peut reposer sur le simple ou les carrés de service quand les coins du double sortent de l'image : « Calibrer » garde ce rectangle tant que le joueur ne retire pas un point (« Annuler » revient au double).
+- **Maths** (`logic/`, TS pur) : `courtModel.ts` (2377 × 1097 cm, simple 823 cm, ligne de service à 640 cm du filet, les 10 lignes du court) ; `homography.ts` (homographie exacte à 4 points, comme `getPerspectiveTransform`) ; `orderCorners.ts` (points triés autour de leur centre, en partant du plus proche du haut à gauche).
+- **« Pivoter »** décale les coins d'un quart (`turned` : 0 = caméra derrière le fond proche, 1 et 3 = sur le côté) : la symétrie du court ne se lit pas sur l'image (constat du POC, à ne pas défaire).
+- **Où elle vit** : `CourtCalibration` (objet + `Store`), créé par `MatchScreen`, en mémoire pour ce téléphone et ce match. Ni dans le journal ni dans `settings.json` : chaque téléphone a son angle. Effacée quand on change de caméra.
+- **Lignes du court** (`ui/CourtLinesOverlay`, citron) : sur l'aperçu du panneau Infos en `cover` (toujours là : c'est là qu'on vérifie un court détecté, et qu'on voit un téléphone qui a bougé) ; sur le replay en `contain`, dans `ZoomableView`, avec le suivi de balle, si le paramètre « Le suivi de balle montre » est sur « La balle et le terrain ». Pas sur les vidéos test.
+- **Limites** : rien ne détecte un téléphone déplacé (on recalibre) ; la calibration vaut pour tous les clips du match, même filmés avant ; pas de correction de la distorsion de l'objectif ; précision moindre au fond du court ; l'aperçu est supposé en 16:9.

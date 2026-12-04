@@ -41,10 +41,10 @@ flowchart TB
 
   subgraph DESSINER["4 · Dessiner sur la vidéo · ui/BallTrackOverlay et ui/BallHud"]
     direction LR
-    V1["Traîne des 32<br/>dernières positions"]
-    V2["Cercle <b>jaune</b> : balle détectée<br/>Cercle <b>orange</b> : balle prédite"]
-    V3["Flèche rouge :<br/>vitesse"]
-    V4["Bandeau : % de balle vue,<br/>position, vitesse,<br/>temps de calcul"]
+    V1["Traînée blanche légère<br/>des dernières positions"]
+    V2["Sphère <b>citron</b> sur la balle<br/>plus pâle quand elle est prédite"]
+    V3["Au sol, à chaque rebond probable :<br/>ellipse citron en pointillés"]
+    V4["Bandeau de chiffres<br/>(build de dev seulement) :<br/>% de balle vue, temps de calcul"]
     V1 ~~~ V2 ~~~ V3 ~~~ V4
   end
 
@@ -113,7 +113,7 @@ Mettre en pause et avancer image par image, puis regarder le bandeau.
 
 - La balle contre un joueur, au moment de la frappe, n'est pas détectée ; le suivi fait le pont entre les deux vols.
 - Une balle devant le ciel ou un mur clair n'est pas « plus claire qu'avant et après » : elle disparaît.
-- Les réglages sont mesurés sur une seule vidéo (dur, extérieur, 30 images par seconde). Un terrain (lieu, surface, format) n'y change quelque chose (`logic/trackingConfig.ts`) qu'une fois mesuré sur une vidéo de ce terrain : aujourd'hui aucun.
+- Les réglages de base sont mesurés sur une vidéo de référence (dur, extérieur, 30 images par seconde). Un terrain (lieu, surface, format) n'y change quelque chose (`logic/trackingConfig.ts`) qu'une fois mesuré sur une vidéo de ce terrain : aujourd'hui la terre battue (ci-dessous) et le dur en intérieur (`brighterBy` 15 au lieu de 25, mesuré sur deux clips en v0.9).
 - Un téléphone ne suit la balle que dans sa moitié de court : dans la moitié lointaine, vue d'une caméra basse, elle fait 1 à 2 px derrière le filet (mesuré en v0.9).
 - Sur terre battue, le test « pas plus rouge que vert » est désactivé : il rejetait la balle floue juste avant un rebond (mesuré en v0.9, `logic/trackingConfig.ts`).
 - Le mode « Balle live » (dev seulement) utilise encore l'ancien suivi image par image (filtre de Kalman) : il sert à régler la détection sur le court, pas à suivre.

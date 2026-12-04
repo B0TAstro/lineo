@@ -92,6 +92,16 @@ flowchart TB
 
 - Un téléphone ne lit que sa moitié de court : dans la moitié lointaine, la balle fait 1 à 2 px derrière le filet et n'est pas suivie.
 - Frappe et rebond ne se distinguent pas à coup sûr depuis l'image : sur 9 marques vérifiées, 6 vrais rebonds, 1 caché par le filet, 2 frappes.
-- Les valeurs de départ de la marge (1,5 px pour la balle, 3 px pour le court, prudent) ne sont pas mesurées : le protocole de mesure est dans CLAUDE.md.
+- Les valeurs de départ de la marge (1,5 px pour la balle, 3 px pour le court, prudent) ne sont pas mesurées : voir « Mesurer la marge » ci-dessous.
 - Les carrés de service ne sont pas jugés : la limite d'un service dépend de qui sert et de quel bout, ce que l'image ne dit pas.
-- Testé sur 5 captures d'écran de matchs à environ 30 images par seconde, sans son. Aucun clip filmé par l'app.
+- Testé sur 5 captures d'écran de matchs à environ 30 images par seconde, sans son, et sur un clip en intérieur avec son (un rebond entendu). Aucun clip filmé par l'app.
+
+## Mesurer la marge
+
+C'est le point le plus fragile de la lecture : les 1,5 px (centre de la balle) et 3 px (position des lignes du court) sont des valeurs de départ. Une marge trop petite rendrait les pourcentages trop affirmatifs. À faire sur un vrai court, avec l'app :
+
+1. Poser des balles immobiles à des distances connues d'une ligne de fond et d'une ligne de côté : sur la ligne, 5 cm, 10 cm, 20 cm dehors et dedans, près et loin de la caméra.
+2. Filmer avec l'app depuis sa place habituelle, calibrer le court.
+3. Pour chaque balle, comparer la distance lue (`readBounce` sur le centre de la balle) à la distance mesurée au mètre.
+4. L'écart type de ces erreurs, ramené en pixels par l'échelle du court à cet endroit, remplace 1,5 px + 3 px.
+5. Puis des rebonds réels lâchés sur une marque à la craie, pour l'erreur du rebond lui-même (`miss`).
