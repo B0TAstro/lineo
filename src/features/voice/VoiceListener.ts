@@ -46,8 +46,11 @@ export class VoiceListener {
   constructor(private readonly createEngine: CreateSpeechEngine) {}
 
   update(input: VoiceInput) {
+    const previous = this.input;
     this.input = input;
     if (!input.enabled) return this.stop();
+    // Same score as at the last render (most renders): same grammar, nothing to re-tune
+    if (this.engine !== null && previous?.state === input.state) return;
     // Stable within a game, so the recognizer restarts once per game rather than once per point.
     const grammar = staticGrammar(input.state);
     const key = grammar.join('\u0000');

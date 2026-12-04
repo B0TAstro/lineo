@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -19,7 +20,7 @@ const CARD_PADDING = 25;
  * session key (only a phone that scanned it can read or change the score) and where the host
  * listens on the Wi-Fi.
  */
-export function InviteOverlay({
+export const InviteOverlay = memo(function InviteOverlay({
   sessionId,
   sessionKey,
   wifi,
@@ -77,7 +78,7 @@ export function InviteOverlay({
       </View>
     </SafeAreaView>
   );
-}
+});
 
 const styles = StyleSheet.create({
   overlay: {

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { MatchEvent, MatchView } from '@/features/session';
@@ -7,7 +8,7 @@ import { Button } from '@/shared/ui/Button';
  * The bar under the score: Quitter, Pause and VAR. The points themselves are the + and − next to
  * the names
  */
-export function MatchControls({
+export const MatchControls = memo(function MatchControls({
   view,
   opening,
   dispatch,
@@ -44,7 +45,7 @@ export function MatchControls({
       />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },

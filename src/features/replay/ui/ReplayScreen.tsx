@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 
 import type { PointTracks } from '@/features/ball-tracking';
 import { type Calibration, type CourtGeometry, useClipCourt } from '@/features/court';
@@ -47,7 +47,7 @@ const NO_DEV_VIDEOS: ReplayClip = {
   segments: [],
 };
 
-export function ReplayScreen({
+export const ReplayScreen = memo(function ReplayScreen({
   clips,
   initialIndex,
   fps,
@@ -114,4 +114,4 @@ export function ReplayScreen({
       onClose={onClose}
     />
   );
-}
+});

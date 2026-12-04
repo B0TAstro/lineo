@@ -35,8 +35,6 @@ export type HostState = {
   /** Guests that answered a ping lately, on any link, and on each link. */
   guests: number;
   byLink: Record<LinkKind, number>;
-  /** Last round trip of a ping on each link, in ms (dev builds show it). */
-  rttMs: Partial<Record<LinkKind, number>>;
 };
 
 /**
@@ -53,7 +51,8 @@ export class SessionHost {
   private wifi: ReturnType<CreateHostLinks['wifi']> | undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
   private n = 0;
-  private sentAt = new Map<number, number>();
+  /** The Wi-Fi addresses read at the last ping (a native call, not made for every pong) */
+  private endpoints: string[] = [];
   /** Last pong of each guest device on each link. */
   private pongs = new Map<string, Partial<Record<LinkKind, number>>>();
   private running = false;
@@ -69,7 +68,6 @@ export class SessionHost {
       wifi: [],
       guests: 0,
       byLink: { bluetooth: 0, wifi: 0 },
-      rttMs: {},
     });
   }
 
@@ -125,7 +123,7 @@ export class SessionHost {
     if (message.t === 'intent') this.dispatch(message.event);
     else if (message.t === 'sync') {
       this.broadcast({ t: 'snapshot', setup: this.form, log: [...this.hostLog.events] });
-    } else if (message.t === 'pong') this.pong(message.n, message.device, via);
+    } else if (message.t === 'pong') this.pong(message.device, via);
     // anything else is not a guest message: ignored
   }
 
@@ -140,18 +138,14 @@ export class SessionHost {
   private ping() {
     const now = Date.now();
     this.n++;
-    this.sentAt.set(this.n, now);
-    this.sentAt.delete(this.n - 10);
-    this.broadcast({ t: 'ping', n: this.n, wifi: this.wifi?.endpoints() ?? [] });
+    this.endpoints = this.wifi?.endpoints() ?? [];
+    this.broadcast({ t: 'ping', n: this.n, wifi: this.endpoints });
     this.count(now);
   }
 
-  private pong(n: number, device: string, via: LinkKind) {
+  private pong(device: string, via: LinkKind) {
     const now = Date.now();
     this.pongs.set(device, { ...this.pongs.get(device), [via]: now });
-    const sent = this.sentAt.get(n);
-    if (sent !== undefined)
-      this.store.set({ rttMs: { ...this.store.get().rttMs, [via]: now - sent } });
     this.count(now);
   }
 
@@ -167,7 +161,7 @@ export class SessionHost {
       else this.pongs.delete(device);
     }
     const state = this.store.get();
-    const wifi = this.wifi?.endpoints() ?? [];
+    const wifi = this.endpoints;
     if (
       guests !== state.guests ||
       byLink.bluetooth !== state.byLink.bluetooth ||

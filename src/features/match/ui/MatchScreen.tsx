@@ -1,7 +1,7 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -20,11 +20,17 @@ import {
   useDeviceHealth,
 } from '@/features/device';
 import { useClipRecorder, useClipsFromLog, useMatchCamera } from '@/features/recording';
-import { outcomeEvents, ReplayScreen, useVarReplay, varSummary } from '@/features/replay';
+import {
+  outcomeEvents,
+  type ReplayOutcome,
+  ReplayScreen,
+  useVarReplay,
+  varSummary,
+} from '@/features/replay';
 import { type PointControls, ScoreDisplay } from '@/features/score';
 import { InviteOverlay, linkStatus, type MatchSession } from '@/features/session';
 import { appSettings, SettingsScreen } from '@/features/settings';
-import { heardLine, useVoice } from '@/features/voice';
+import { HeardLine, useVoice } from '@/features/voice';
 import { DEV_TOOLS } from '@/shared/lib/devTools';
 import { useAppActive } from '@/shared/native/useAppActive';
 import { Button } from '@/shared/ui/Button';
@@ -164,11 +170,47 @@ export function MatchScreen({ session }: { session: MatchSession }) {
   });
   const warning = healthWarning(health);
 
-  const leave = () =>
-    Alert.alert('Quitter le match ?', 'Les vidéos seront supprimées de ce téléphone.', [
-      { text: 'Continuer', style: 'cancel' },
-      { text: 'Quitter', style: 'destructive', onPress: () => router.replace('/') },
-    ]);
+  const leave = useCallback(
+    () =>
+      Alert.alert('Quitter le match ?', 'Les vidéos seront supprimées de ce téléphone.', [
+        { text: 'Continuer', style: 'cancel' },
+        { text: 'Quitter', style: 'destructive', onPress: () => router.replace('/') },
+      ]),
+    [],
+  );
+  const togglePause = useCallback(() => setPaused((was) => !was), []);
+  const closeQr = useCallback(() => setShowQr(false), []);
+
+  // + and − count at once, no confirmation: the end screen lists them, with the phone they were
+  // tapped on, for everyone to see
+  const { points, seq } = view;
+  const { device } = session;
+  const controls = useMemo<PointControls>(
+    () => ({
+      canAdd: !matchOver,
+      // Only the side that won the last point can take it back
+      canRemove: (side: SideId) => points.at(-1) === side,
+      onAdd: (side) => dispatch({ type: 'point-tapped', winner: side, afterSeq: seq, by: device }),
+      onRemove: () => dispatch({ type: 'point-undone', by: device }),
+    }),
+    [matchOver, points, seq, dispatch, device],
+  );
+  const replaySides = useMemo(
+    () =>
+      [
+        { id: a.id, name: sideName(state, a.id), role: roleLabel(state, a.id) },
+        { id: b.id, name: sideName(state, b.id), role: roleLabel(state, b.id) },
+      ] as const,
+    [state, a.id, b.id],
+  );
+  // The players decided: the outcome goes to the log, then every phone goes back to the score
+  const onOutcome = useCallback(
+    (outcome: ReplayOutcome) => outcomeEvents(view, outcome).forEach(dispatch),
+    [view, dispatch],
+  );
+  const closeReplay = useCallback(() => dispatch({ type: 'var-closed' }), [dispatch]);
+  // Only the end screen lists them, and the log no longer moves once the match is won
+  const hands = useMemo(() => (matchOver ? handPoints(setup, log) : []), [matchOver, setup, log]);
 
   if (matchOver && !view.varOpen) {
     return (
@@ -176,7 +218,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
         state={state}
         sets={sets}
         vars={vars}
-        handPoints={handPoints(setup, log)}
+        handPoints={hands}
         videosGone={videosGone}
         {...clock.summary()}
       />
@@ -221,18 +263,6 @@ export function MatchScreen({ session }: { session: MatchSession }) {
     );
   }
 
-  const heard = heardLine(voice);
-  // + and − count at once, no confirmation: the end screen lists them, with the phone they were
-  // tapped on, for everyone to see
-  const controls: PointControls = {
-    canAdd: !matchOver,
-    // Only the side that won the last point can take it back
-    canRemove: (side: SideId) => view.points.at(-1) === side,
-    onAdd: (side) =>
-      dispatch({ type: 'point-tapped', winner: side, afterSeq: view.seq, by: session.device }),
-    onRemove: () => dispatch({ type: 'point-undone', by: session.device }),
-  };
-
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
@@ -265,11 +295,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
 
         <View style={styles.main}>
           <View style={styles.top}>
-            {showHeard && heard !== null && (
-              <Text style={styles.heard} numberOfLines={1}>
-                {heard}
-              </Text>
-            )}
+            {showHeard && <HeardLine listener={voice.listener} />}
             {warning !== undefined && (
               <Animated.Text
                 key={warning}
@@ -299,7 +325,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
             dispatch={dispatch}
             onLeave={leave}
             paused={paused}
-            onTogglePause={() => setPaused(!paused)}
+            onTogglePause={togglePause}
           />
         </View>
       </SafeAreaView>
@@ -368,7 +394,7 @@ export function MatchScreen({ session }: { session: MatchSession }) {
             phrase={session.role === 'host' ? session.phrase : undefined}
             phones={session.role === 'host' ? session.guests + 1 : 1}
             link={link.state}
-            onClose={() => setShowQr(false)}
+            onClose={closeQr}
           />
         </Animated.View>
       )}
@@ -387,13 +413,9 @@ export function MatchScreen({ session }: { session: MatchSession }) {
             tracks={pointTracks}
             courtLines={court.geometry}
             calibration={court.calibration}
-            sides={[
-              { id: a.id, name: sideName(state, a.id), role: roleLabel(state, a.id) },
-              { id: b.id, name: sideName(state, b.id), role: roleLabel(state, b.id) },
-            ]}
-            // The players decided: the outcome goes to the log, then every phone goes back to the score
-            onOutcome={(outcome) => outcomeEvents(view, outcome).forEach(dispatch)}
-            onClose={() => dispatch({ type: 'var-closed' })}
+            sides={replaySides}
+            onOutcome={onOutcome}
+            onClose={closeReplay}
           />
         </Animated.View>
       )}
@@ -414,6 +436,5 @@ const styles = StyleSheet.create({
   main: { flex: 1, paddingBottom: space.m },
   top: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: space.s },
   board: { flex: 1, justifyContent: 'center' },
-  heard: { flex: 1, fontFamily: fonts.light, fontSize: 15, color: colors.textSoft },
   warning: { fontFamily: fonts.medium, fontSize: 14, color: colors.warning },
 });

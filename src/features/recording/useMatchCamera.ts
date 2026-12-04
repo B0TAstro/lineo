@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   CommonResolutions,
   useCameraDevice,
@@ -9,7 +9,6 @@ import {
 import { createSynchronizable, scheduleOnRN } from 'react-native-worklets';
 
 import { useCapturePermissions } from './useCapturePermissions';
-import { useFpsMeter } from './useFpsMeter';
 
 const TARGET_BIT_RATE = 10_000_000;
 
@@ -36,9 +35,17 @@ export function useMatchCamera(onCameraFrame?: (frame: CameraFrame) => void) {
   // Front: the players see the screen, and the score, from the court. Back: better picture...
   const [facing, setFacing] = useState<'back' | 'front'>('back');
   const device = useCameraDevice(facing);
-  const { fps, onFrameTimestamp } = useFpsMeter();
+  // The real fps, counted on the camera thread: JS reads it only where it is shown (Infos), so
+  // counting never re-renders the match
+  const [frameCount] = useState(() => createSynchronizable(0, { fixedType: true }));
+  const [windowStart] = useState(() => createSynchronizable(0, { fixedType: true }));
+  const [measuredFps] = useState(() => createSynchronizable(0, { fixedType: true }));
   const [selectedFps, setSelectedFps] = useState<number>();
   const [running, setRunning] = useState(false);
+  // Decided before the camera runs: a new value rebuilds the video output, and with it the
+  // recorder and its clips. A microphone granted mid-match counts from the next match
+  const [enableAudio, setEnableAudio] = useState(micGranted);
+  if (!running && enableAudio !== micGranted) setEnableAudio(micGranted);
 
   // The calibration loupe: while it is up, the frames the output already gets are also drawn into
   // it (`frameRenderer`), with no extra camera output
@@ -87,7 +94,19 @@ export function useMatchCamera(onCameraFrame?: (frame: CameraFrame) => void) {
       }
       if (magnifying.getDirty()) frameRenderer.renderFrame(frame);
       frame.dispose();
-      scheduleOnRN(onFrameTimestamp, timestamp);
+      // Frames over the last second of camera time (seconds): the JS thread's jitter does not count
+      const since = windowStart.getDirty();
+      const frames = frameCount.getDirty() + 1;
+      if (since === 0 || timestamp < since) {
+        windowStart.setDirty(timestamp);
+        frameCount.setDirty(0);
+      } else if (timestamp - since >= 1) {
+        measuredFps.setDirty(frames / (timestamp - since));
+        windowStart.setDirty(timestamp);
+        frameCount.setDirty(0);
+      } else {
+        frameCount.setDirty(frames);
+      }
     },
   });
   const videoOutput = useVideoOutput({
@@ -96,25 +115,46 @@ export function useMatchCamera(onCameraFrame?: (frame: CameraFrame) => void) {
     fileType: 'mp4',
     targetBitRate: TARGET_BIT_RATE,
     // The sound of the rally helps read the replay, and its peaks are marked on the timeline.
-    enableAudio: micGranted,
+    enableAudio,
   });
 
-  return {
-    permission: camera,
-    facing,
-    flip: () => setFacing(facing === 'back' ? 'front' : 'back'),
-    device,
-    frameOutput,
-    videoOutput,
-    /** Draws the live frames into a NativeFrameRendererView while `magnify(true)` */
-    frameRenderer,
-    magnify: (on: boolean) => magnifying.setBlocking(on),
-    fps,
-    selectedFps,
-    setSelectedFps,
-    running,
-    setRunning,
-  };
+  const flip = useCallback(() => setFacing((f) => (f === 'back' ? 'front' : 'back')), []);
+  const magnify = useCallback((on: boolean) => magnifying.setBlocking(on), [magnifying]);
+  const readFps = useCallback(() => measuredFps.getDirty(), [measuredFps]);
+
+  // One object while nothing changes, so the screens that take it can skip a render
+  return useMemo(
+    () => ({
+      permission: camera,
+      facing,
+      flip,
+      device,
+      frameOutput,
+      videoOutput,
+      /** Draws the live frames into a NativeFrameRendererView while `magnify(true)` */
+      frameRenderer,
+      magnify,
+      /** The fps measured over the last second: read it where it is shown, not in a render loop */
+      readFps,
+      selectedFps,
+      setSelectedFps,
+      running,
+      setRunning,
+    }),
+    [
+      camera,
+      facing,
+      flip,
+      device,
+      frameOutput,
+      videoOutput,
+      frameRenderer,
+      magnify,
+      readFps,
+      selectedFps,
+      running,
+    ],
+  );
 }
 
 export type MatchCamera = ReturnType<typeof useMatchCamera>;

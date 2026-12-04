@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,6 +25,8 @@ import { colors, fonts, radiusCard, space, type } from '@/shared/ui/theme';
 
 /** How long a note on the court (found, or not found yet) stays */
 const NOTE_MS = 3000;
+/** How often the measured fps is read while the panel is open */
+const FPS_REFRESH_MS = 500;
 
 const VOICE: Record<VoiceStatus, { word: string; state: LinkState | undefined }> = {
   listening: { word: 'Activée', state: 'ok' },
@@ -38,7 +40,7 @@ const VOICE: Record<VoiceStatus, { word: string; state: LinkState | undefined }>
  * recording figures. The camera lives here even when the panel is closed: it then shrinks to one
  * pixel but stays mounted, so closing the panel never stops the recording
  */
-export function MatchInfo({
+export const MatchInfo = memo(function MatchInfo({
   open,
   onClose,
   camera,
@@ -96,6 +98,15 @@ export function MatchInfo({
   // Said the first time the panel opens on a court found by itself: lines to check, not a verdict
   const sayAutoFound = useOnce(open ? court.autoFound : undefined, NOTE_MS);
   const voice = VOICE[voiceStatus];
+  // New arrays would make the camera compare its configuration on every render
+  const outputs = useMemo(
+    () => [camera.videoOutput, camera.frameOutput],
+    [camera.videoOutput, camera.frameOutput],
+  );
+  const constraints = useMemo(
+    () => [{ fps: targetFps }, { resolutionBias: camera.videoOutput }],
+    [targetFps, camera.videoOutput],
+  );
   const pointMB = stats.savedCount > 0 ? stats.totalMB / (stats.savedCount + 1) : undefined;
 
   return (
@@ -129,8 +140,8 @@ export function MatchInfo({
           style={StyleSheet.absoluteFill}
           device={device}
           isActive={cameraActive}
-          outputs={[camera.videoOutput, camera.frameOutput]}
-          constraints={[{ fps: targetFps }, { resolutionBias: camera.videoOutput }]}
+          outputs={outputs}
+          constraints={constraints}
           // The replay shows the court as it is: a mirrored clip would swap the lines
           mirrorMode="off"
           onStarted={() => camera.setRunning(true)}
@@ -172,7 +183,7 @@ export function MatchInfo({
             <View style={[styles.badge, styles.badgeRec]}>
               <View style={[styles.recDot, !recording && styles.recOff]} />
               <Text style={styles.badgeText}>
-                {recording ? 'REC' : 'PAUSE'} · {camera.fps.toFixed(0)} i/s
+                {recording ? 'REC' : 'PAUSE'} · <MeasuredFps read={camera.readFps} /> i/s
               </Text>
             </View>
             <Pressable
@@ -241,6 +252,16 @@ export function MatchInfo({
       ) : null}
     </View>
   );
+});
+
+/** The real fps, read twice a second only while it is on screen: nothing else re-renders for it */
+function MeasuredFps({ read }: { read: () => number }) {
+  const [fps, setFps] = useState(read);
+  useEffect(() => {
+    const id = setInterval(() => setFps(Math.round(read())), FPS_REFRESH_MS);
+    return () => clearInterval(id);
+  }, [read]);
+  return <>{fps.toFixed(0)}</>;
 }
 
 /** True for `ms` the first time each `key` comes (undefined: nothing to say) */

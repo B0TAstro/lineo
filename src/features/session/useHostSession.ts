@@ -56,6 +56,5 @@ export function useHostSession(
     wifi: state.wifi,
     guests: state.guests,
     byLink: state.byLink,
-    rttMs: state.rttMs,
   };
 }

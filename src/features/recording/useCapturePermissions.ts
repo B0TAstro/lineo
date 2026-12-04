@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useCameraPermission, useMicrophonePermission } from 'react-native-vision-camera';
 
 /**
@@ -15,8 +15,9 @@ export function useCapturePermissions() {
     else if (hasPermission && !micGranted && canAskMic) askMic();
   }, [hasPermission, canRequestPermission, requestPermission, micGranted, canAskMic, askMic]);
 
-  return {
-    camera: { granted: hasPermission, canAsk: canRequestPermission, ask: requestPermission },
-    micGranted,
-  };
+  const camera = useMemo(
+    () => ({ granted: hasPermission, canAsk: canRequestPermission, ask: requestPermission }),
+    [hasPermission, canRequestPermission, requestPermission],
+  );
+  return { camera, micGranted };
 }

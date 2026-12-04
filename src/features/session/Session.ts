@@ -30,8 +30,6 @@ export type HostSession = SessionBase & {
   /** Guests that answered the last pings, on any link, and on each link. */
   guests: number;
   byLink: Record<LinkKind, number>;
-  /** Last ping round trip on each link, in ms. */
-  rttMs: Partial<Record<LinkKind, number>>;
 };
 
 /** A phone that scanned the QR code: it learns the match once the host has sent it. */

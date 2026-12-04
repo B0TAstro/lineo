@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -24,7 +25,7 @@ export type PointControls = {
 };
 
 /** The match screen's score: the points, readable from a distance, and the games of every set */
-export function ScoreDisplay({
+export const ScoreDisplay = memo(function ScoreDisplay({
   state,
   sets,
   controls,
@@ -133,7 +134,7 @@ export function ScoreDisplay({
       {side(b.id)}
     </View>
   );
-}
+});
 
 function setLabel(state: MatchState, finished: number): string {
   if (state.matchWonBy !== undefined) return 'Match terminé';
