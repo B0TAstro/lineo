@@ -52,10 +52,6 @@ export type BallTrackState = {
   /** Frames read of the point, and how many of them show the ball. */
   frames: number;
   seen: number;
-  /** Time OpenCV took on the last frame, in ms. */
-  ms: number;
-  /** Time the last working out of the path took, in ms. */
-  trackMs: number;
   /** Size of the video as played, for the drawing. */
   video: { width: number; height: number } | undefined;
   /** Size of the analysed frames, for the figures in pixels. */
@@ -63,6 +59,17 @@ export type BallTrackState = {
   error: string | undefined;
   /** Every file of the point has been read from its first frame to its last */
   done: boolean;
+};
+
+/**
+ * Dev figures, apart from the state: OpenCV's time changes at every frame read, and only the dev
+ * HUD shows it, so the replay screen is not drawn again for it
+ */
+export type BallTrackFigures = {
+  /** Time OpenCV took on the last frame, in ms. */
+  ms: number;
+  /** Time the last working out of the path took, in ms. */
+  trackMs: number;
 };
 
 /** One run of the reader through a file: frames in a row from `startS` */
@@ -93,6 +100,9 @@ type Reading = {
  */
 export class ReplayBallTracker {
   readonly store: Store<BallTrackState>;
+  readonly figures = new Store<BallTrackFigures>({ ms: 0, trackMs: 0 });
+  /** Made the first time the tracking is turned on: a point only watched needs no OpenCV */
+  private detector: BallDetector | undefined;
   private generation = 0;
   private target = 0;
   private followedAt = 0;
@@ -103,15 +113,13 @@ export class ReplayBallTracker {
   constructor(
     private readonly timeline: Timeline,
     private readonly frames: ClipFrames,
-    private readonly detector: BallDetector,
+    private readonly createDetector: () => BallDetector,
     private readonly config: BallConfig,
     /** What is already known of this point, and where what is read goes */
     private readonly track: PointTrack,
   ) {
     this.store = new Store<BallTrackState>({
       on: false,
-      ms: 0,
-      trackMs: 0,
       error: undefined,
       ...this.known(),
     });
@@ -134,13 +142,15 @@ export class ReplayBallTracker {
   /** Lets the reader go (another point, the replay closed). The point's track is kept. */
   stop() {
     this.release();
+    this.detector?.dispose();
+    this.detector = undefined;
     this.store.set({ on: false });
   }
 
   private release() {
     this.generation++;
     this.reading = undefined;
-    this.detector.reset();
+    this.detector?.reset();
     this.frames.close();
   }
 
@@ -283,7 +293,7 @@ export class ReplayBallTracker {
     );
     if (generation !== this.generation) return;
     // The detector compares each frame with its neighbours: a jump in time starts it over
-    this.detector.reset();
+    this.detector?.reset();
     this.reading = {
       index,
       startS,
@@ -292,8 +302,13 @@ export class ReplayBallTracker {
       ended: false,
       untracked: 0,
     };
-    file.size = { width: size.width, height: size.height };
-    file.video = { width: size.videoWidth, height: size.videoHeight };
+    // The same objects while the size stays: the screen only draws again for a new size
+    if (file.size?.width !== size.width || file.size.height !== size.height) {
+      file.size = { width: size.width, height: size.height };
+    }
+    if (file.video?.width !== size.videoWidth || file.video.height !== size.videoHeight) {
+      file.video = { width: size.videoWidth, height: size.videoHeight };
+    }
     this.store.set({ video: file.video, frame: file.size });
   }
 
@@ -304,8 +319,9 @@ export class ReplayBallTracker {
     const start = performance.now();
     // It judges a frame against the ones after it: its answers are a frame or two behind, and
     // carry their own time. A repeated frame (screen recordings) gets no answer.
-    const judged = this.detector.detect({ pixels, ...size, format: 'rgb' }, reading.readS);
-    this.store.set({ ms: performance.now() - start });
+    const detector = (this.detector ??= this.createDetector());
+    const judged = detector.detect({ pixels, ...size, format: 'rgb' }, reading.readS);
+    this.figures.set({ ms: performance.now() - start });
     reading.untracked += judged.length;
     addFrames(file, judged);
     file.covered = withSpan(file.covered, { from: reading.startS, to: reading.readS });
@@ -329,7 +345,8 @@ export class ReplayBallTracker {
         toBallPoint(ball, size),
       );
       file.settled = true;
-      this.store.set({ ...this.known(), trackMs: performance.now() - start });
+      this.figures.set({ trackMs: performance.now() - start });
+      this.store.set(this.known());
       return;
     }
     if (file.settled) return;
@@ -347,7 +364,8 @@ export class ReplayBallTracker {
       ...file.points.filter((point) => point.t < keepUntil || point.t > until),
       ...fresh,
     ].sort((a, b) => a.t - b.t);
-    this.store.set({ ...this.known(), trackMs: performance.now() - start });
+    this.figures.set({ trackMs: performance.now() - start });
+    this.store.set(this.known());
   }
 }
 

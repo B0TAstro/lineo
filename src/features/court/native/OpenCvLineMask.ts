@@ -17,7 +17,8 @@ export type CourtImage = { pixels: ArrayBuffer; width: number; height: number };
 
 /**
  * Builds the line mask of the court from a few pictures of the same camera: `add` each picture,
- * then `finish` gives what the detection works on. `release` frees what is left
+ * then `finish` gives what the detection works on. `release` frees all it holds: it is not used
+ * after that
  */
 export type LineMask = {
   add(image: CourtImage): void;
@@ -44,14 +45,10 @@ const HOUGH_PEAKS = 400;
  * The settings are the terrain's (`logic/courtConfig`).
  */
 export const createOpenCvLineMask: CreateLineMask = (config) => {
-  const kernel = OpenCV.getStructuringElement(
-    MorphShapes.MORPH_RECT,
-    OpenCV.Size.create(config.tophat, config.tophat),
-  );
-  const thicken = OpenCV.getStructuringElement(
-    MorphShapes.MORPH_RECT,
-    OpenCV.Size.create(THICKEN, THICKEN),
-  );
+  const kernelSize = OpenCV.Size.create(config.tophat, config.tophat);
+  const kernel = OpenCV.getStructuringElement(MorphShapes.MORPH_RECT, kernelSize);
+  const thickenSize = OpenCV.Size.create(THICKEN, THICKEN);
+  const thicken = OpenCV.getStructuringElement(MorphShapes.MORPH_RECT, thickenSize);
   const box = OpenCV.Size.create(config.densityBox, config.densityBox);
   const anchor = OpenCV.Point.create(-1, -1);
   const border = OpenCV.Scalar.create(0);
@@ -59,14 +56,24 @@ export const createOpenCvLineMask: CreateLineMask = (config) => {
   let size = { width: 0, height: 0 };
   let count = 0;
 
-  const release = () => {
+  const dropVotes = () => {
     votes?.release();
     votes = undefined;
     count = 0;
   };
 
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    dropVotes();
+    for (const held of [kernelSize, kernel, thickenSize, thicken, box, anchor, border]) {
+      held.release();
+    }
+  };
+
   const add = ({ pixels, width, height }: CourtImage) => {
-    if (votes && (width !== size.width || height !== size.height)) release();
+    if (votes && (width !== size.width || height !== size.height)) dropVotes();
     const channel = () => OpenCV.Mat.create(height, width, DataTypes.CV_8UC1);
     votes ??= channel();
     size = { width, height };
@@ -119,7 +126,7 @@ export const createOpenCvLineMask: CreateLineMask = (config) => {
     crowded.release();
     thick.release();
     lines.release();
-    release();
+    dropVotes();
     return picture;
   };
 

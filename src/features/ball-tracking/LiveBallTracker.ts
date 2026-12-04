@@ -76,8 +76,10 @@ export class LiveBallTracker {
     });
   };
 
+  /** Off: the detector goes too (made again on the next frame) */
   reset() {
-    this.detector?.reset();
+    this.detector?.dispose();
+    this.detector = undefined;
     this.tracker = undefined;
     this.trail = [];
     this.frames = 0;

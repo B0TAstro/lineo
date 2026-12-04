@@ -49,10 +49,11 @@ export function BallTrackOverlay({
     y: origin.y + y * shown.height,
   });
 
-  const past = points.filter((p) => p.t <= timeS + NOW_TOLERANCE_S);
-  const last = past.at(-1);
+  // Drawn at every frame of the video: the points are in time order, found by halving
+  const end = countUpTo(points, timeS + NOW_TOLERANCE_S);
+  const last = points[end - 1];
   const now = last && timeS - last.t <= NOW_TOLERANCE_S ? last : undefined;
-  const trail = now ? recentTrail(past, BALL_CONFIG.trailLength) : [];
+  const trail = now ? recentTrail(points, end, BALL_CONFIG.trailLength) : [];
   const marks = bounces.filter((mark) => onScreen(mark, timeS));
 
   return (
@@ -131,11 +132,23 @@ export function BallTrackOverlay({
   );
 }
 
-/** The last points before now, cut at the first hole (where the track was lost) */
-function recentTrail(past: readonly BallPoint[], length: number): BallPoint[] {
+/** How many points, in time order, come at or before `t` */
+function countUpTo(points: readonly BallPoint[], t: number): number {
+  let low = 0;
+  let high = points.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if ((points[mid] as BallPoint).t <= t) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
+/** The last points before `end`, cut at the first hole (where the track was lost) */
+function recentTrail(points: readonly BallPoint[], end: number, length: number): BallPoint[] {
   const trail: BallPoint[] = [];
-  for (let i = past.length - 1; i >= 0 && trail.length < length; i--) {
-    const point = past[i] as BallPoint;
+  for (let i = end - 1; i >= 0 && trail.length < length; i--) {
+    const point = points[i] as BallPoint;
     const newer = trail[0];
     if (newer && newer.t - point.t > MAX_GAP_S) break;
     trail.unshift(point);

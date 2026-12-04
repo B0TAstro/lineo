@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   GestureDetector,
@@ -7,7 +7,10 @@ import {
   useTapGesture,
 } from 'react-native-gesture-handler';
 
+import type { Playhead } from '@/features/ball-tracking';
 import { colors } from '@/shared/ui/theme';
+
+import { usePlayhead } from '../../usePlayhead';
 
 const THUMB = 18;
 const PEAK = 11;
@@ -17,19 +20,22 @@ const PEAK = 11;
  * lemon diamond: a mark, never a verdict
  */
 export function Seekbar({
-  timeS,
+  playhead,
   totalS,
   peaks,
   onSeek,
 }: {
-  timeS: number;
+  /** Read here only: the bar follows the video without drawing the whole player again */
+  playhead: Playhead;
   totalS: number;
   peaks: readonly number[];
   /** While dragging too: the video follows the finger, paused */
   onSeek: (t: number) => void;
 }) {
   const [width, setWidth] = useState(1);
-  const progress = totalS > 0 ? Math.min(1, Math.max(0, timeS / totalS)) : 0;
+  const progress = usePlayhead(playhead, (t) =>
+    totalS > 0 ? Math.min(1, Math.max(0, t / totalS)) : 0,
+  );
   const seekAt = (x: number) => onSeek(Math.min(1, Math.max(0, x / width)) * totalS);
 
   const tap = useTapGesture({ runOnJS: true, onActivate: (e) => seekAt(e.x) });
@@ -51,19 +57,32 @@ export function Seekbar({
         <View style={styles.track}>
           <View style={[styles.fill, { width: progress * width }]} />
         </View>
-        {totalS > 0 &&
-          peaks.map((t) => (
-            <View
-              key={t}
-              pointerEvents="none"
-              style={[styles.peak, { left: (t / totalS) * width - PEAK / 2 }]}
-            />
-          ))}
+        <Peaks peaks={peaks} totalS={totalS} width={width} />
         <View pointerEvents="none" style={[styles.thumb, { left: progress * width - THUMB / 2 }]} />
       </View>
     </GestureDetector>
   );
 }
+
+/** The marks of the loud sounds: they stay put while the thumb moves */
+const Peaks = memo(function Peaks({
+  peaks,
+  totalS,
+  width,
+}: {
+  peaks: readonly number[];
+  totalS: number;
+  width: number;
+}) {
+  if (totalS <= 0) return null;
+  return peaks.map((t) => (
+    <View
+      key={t}
+      pointerEvents="none"
+      style={[styles.peak, { left: (t / totalS) * width - PEAK / 2 }]}
+    />
+  ));
+});
 
 const styles = StyleSheet.create({
   hitArea: { flex: 1, height: 32, justifyContent: 'center' },

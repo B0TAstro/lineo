@@ -38,6 +38,8 @@ export type BallDetector = {
    */
   detect(image: RawImage, t: number): FrameCandidates[];
   reset(): void;
+  /** Frees everything it holds natively; `detect` must not be called after */
+  dispose(): void;
 };
 
 /** What is kept of a frame while it can still be compared with others: one channel each. */
@@ -51,6 +53,23 @@ type Seen = {
   yellow: Mat;
   /** 255 where red is not well above green: not skin, not clay. */
   notSkin: Mat;
+};
+
+/**
+ * Working images of one frame size, made once and written over at every frame: a frame of
+ * 1280 px used to allocate and free a dozen of them
+ */
+type Scratch = {
+  width: number;
+  height: number;
+  change: Mat;
+  red: Mat;
+  green: Mat;
+  blue: Mat;
+  ball: Mat;
+  yellower: Mat;
+  than: Mat;
+  motion: Mat;
 };
 
 /**
@@ -79,9 +98,36 @@ export function createOpenCvDetector(config: BallConfig): BallDetector {
   let history: Seen[] = [];
   /** Rank in `history` of the next frame to judge. */
   let next = 0;
+  let scratch: Scratch | undefined;
 
   const release = (...mats: Mat[]) => {
     for (const mat of mats) mat.release();
+  };
+
+  const releaseScratch = () => {
+    if (!scratch) return;
+    const { width: _w, height: _h, ...mats } = scratch;
+    release(...Object.values(mats));
+    scratch = undefined;
+  };
+
+  const scratchFor = (width: number, height: number): Scratch => {
+    if (scratch?.width === width && scratch.height === height) return scratch;
+    releaseScratch();
+    const channel = () => OpenCV.Mat.create(height, width, DataTypes.CV_8UC1);
+    scratch = {
+      width,
+      height,
+      change: channel(),
+      red: channel(),
+      green: channel(),
+      blue: channel(),
+      ball: channel(),
+      yellower: channel(),
+      than: channel(),
+      motion: channel(),
+    };
+    return scratch;
   };
 
   const reset = () => {
@@ -90,8 +136,21 @@ export function createOpenCvDetector(config: BallConfig): BallDetector {
     next = 0;
   };
 
+  let disposed = false;
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    reset();
+    releaseScratch();
+    dilateKernel.release();
+    anchor.release();
+    border.release();
+    blurSize.release();
+  };
+
   const detect = ({ pixels, width, height, format }: RawImage, t: number): FrameCandidates[] => {
     const channel = () => OpenCV.Mat.create(height, width, DataTypes.CV_8UC1);
+    const { change, red, green, blue } = scratchFor(width, height);
     const rgb = toRgb(pixels, width, height, format);
     const gray = channel();
     const soft = channel();
@@ -100,10 +159,8 @@ export function createOpenCvDetector(config: BallConfig): BallDetector {
 
     const last = history.at(-1);
     if (last) {
-      const change = channel();
       OpenCV.absdiff(soft, last.soft, change);
       const repeated = OpenCV.mean(change).a < config.repeatThreshold;
-      change.release();
       if (repeated) {
         // A repeated frame (screen recordings): it would hide what passes by
         release(rgb, gray, soft);
@@ -111,9 +168,6 @@ export function createOpenCvDetector(config: BallConfig): BallDetector {
       }
     }
 
-    const red = channel();
-    const green = channel();
-    const blue = channel();
     const yellow = channel();
     const notSkin = channel();
     OpenCV.extractChannel(rgb, red, 0);
@@ -130,7 +184,7 @@ export function createOpenCvDetector(config: BallConfig): BallDetector {
       255,
       ThresholdTypes.THRESH_BINARY_INV,
     );
-    release(rgb, red, green, blue);
+    rgb.release();
     history.push({ t, gray, soft, yellow, notSkin });
 
     const found: FrameCandidates[] = [];
@@ -174,36 +228,29 @@ export function createOpenCvDetector(config: BallConfig): BallDetector {
     width: number,
     height: number,
   ): Candidate[] => {
-    const channel = () => OpenCV.Mat.create(height, width, DataTypes.CV_8UC1);
+    const { ball, yellower, than, motion } = scratchFor(width, height);
 
-    /** 255 where `now` is above both `earlier` and `later` by more than `by`. */
-    const passing = (now: Mat, earlier: Mat, later: Mat, by: number): Mat => {
-      const more = channel();
-      const than = channel();
-      OpenCV.subtract(now, earlier, more);
+    /** `into`: 255 where `now` is above both `earlier` and `later` by more than `by`. */
+    const passing = (now: Mat, earlier: Mat, later: Mat, by: number, into: Mat) => {
+      OpenCV.subtract(now, earlier, into);
       OpenCV.subtract(now, later, than);
-      OpenCV.min(more, than, more);
-      OpenCV.threshold(more, more, by, 255, ThresholdTypes.THRESH_BINARY);
-      than.release();
-      return more;
+      OpenCV.min(into, than, into);
+      OpenCV.threshold(into, into, by, 255, ThresholdTypes.THRESH_BINARY);
     };
 
-    const ball = passing(centre.gray, before.gray, after.gray, config.brighterBy);
-    const yellower = passing(centre.yellow, before.yellow, after.yellow, config.yellowerBy);
+    passing(centre.gray, before.gray, after.gray, config.brighterBy, ball);
+    passing(centre.yellow, before.yellow, after.yellow, config.yellowerBy, yellower);
     OpenCV.bitwise_and(ball, yellower, ball);
     OpenCV.bitwise_and(ball, centre.notSkin, ball);
 
-    const motion = channel();
     OpenCV.absdiff(centre.soft, before.soft, motion);
     OpenCV.threshold(motion, motion, config.motionThreshold, 255, ThresholdTypes.THRESH_BINARY);
     OpenCV.dilate(motion, motion, dilateKernel, anchor, 1, BorderTypes.BORDER_CONSTANT, border);
 
-    const candidates = ballBlobs(boxes(ball), boxes(motion), width, config);
-    release(ball, yellower, motion);
-    return candidates;
+    return ballBlobs(boxes(ball), boxes(motion), width, config);
   };
 
-  return { detect, reset };
+  return { detect, reset, dispose };
 }
 
 /** The bounding box of each outer blob of a mask. */

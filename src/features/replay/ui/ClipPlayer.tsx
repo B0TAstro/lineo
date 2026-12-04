@@ -5,8 +5,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Video, { type VideoRef } from 'react-native-video';
 
 import {
-  BallHud,
-  BallTrackOverlay,
   bounceMarks,
   markOnScreen,
   type PointTracks,
@@ -21,6 +19,7 @@ import {
 } from '@/features/court';
 import { buildTimeline, locate, type Segment } from '@/features/recording';
 import { stopBeforePeak, useSoundPeaks } from '@/features/sound-peaks';
+import { Store } from '@/shared/lib/Store';
 import { toUri } from '@/shared/native/files';
 import { Fade } from '@/shared/ui/Fade';
 import { fadeIn } from '@/shared/ui/motion';
@@ -29,11 +28,14 @@ import { ZoomableView } from '@/shared/ui/ZoomableView';
 import { formatOf, type Terrain } from '@/sports/tennis';
 
 import { useAutoHide } from '../useAutoHide';
+import { usePlayhead } from '../usePlayhead';
 import { AssistedReading } from './components/AssistedReading';
 import { PlayerControls } from './components/PlayerControls';
 import { PlayerTools, nextRate, type Rate } from './components/PlayerTools';
 import { type PointNav, PlayerTopBar } from './components/PlayerTopBar';
+import { ReplayClock } from './components/ReplayClock';
 import { Seekbar } from './components/Seekbar';
+import { TrackedBall, TrackedBallHud } from './components/TrackedBall';
 
 /** Opened on the end of the point: this long before it (the end is what players argue about) */
 const START_BEFORE_END_SECONDS = 1;
@@ -96,7 +98,9 @@ export function ClipPlayer({
   }, [timeline, replayStart]);
 
   const videoRefs = useRef<(VideoRef | null)[]>([]);
-  const timeRef = useRef(initial.t);
+  // The time on screen, 30 times a second while it plays: kept out of React's state, so only the
+  // parts that show it (the bar, the clock, the ball) are drawn again
+  const [playhead] = useState(() => new Store({ t: initial.t }));
   const initialSeekDone = useRef(false);
   const [activeIndex, setActiveIndex] = useState(initial.index);
   const [playing, setPlaying] = useState(false);
@@ -104,9 +108,8 @@ export function ClipPlayer({
   const [muted, setMuted] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
   const insets = useSafeAreaInsets();
-  const [timeS, setTimeS] = useState(initial.t);
   const peaks = useSoundPeaks(timeline);
-  const ball = useBallTrack(timeline, timeS, terrain, tracks);
+  const ball = useBallTrack(timeline, playhead, terrain, tracks);
   const aspect = ball.frame ? ball.frame.height / ball.frame.width : 9 / 16;
   // Behind a baseline or on the side: how a hit shows, so it is not taken for a bounce
   const view = calibration ? cameraView(calibration, aspect) : 'behind';
@@ -118,7 +121,7 @@ export function ClipPlayer({
   // point (◀ ▶ jump from one to the next), the app never picks one elsewhere. A hit taken for a
   // bounce shows at once on the video, under its reading
   const format = formatOf(terrain);
-  const shown = markOnScreen(bounces, timeS);
+  const shown = usePlayhead(playhead, (t) => markOnScreen(bounces, t));
   const reading = useMemo(
     () =>
       calibration && shown && ball.frame
@@ -128,10 +131,8 @@ export function ClipPlayer({
   );
   const [readingOpen, setReadingOpen] = useState(true);
 
-  const setTime = (t: number) => {
-    timeRef.current = t;
-    setTimeS(t);
-  };
+  const setTime = (t: number) => playhead.set({ t });
+  const now = () => playhead.get().t;
 
   const seekTo = (t: number) => {
     const target = locate(timeline, t, activeIndex);
@@ -148,8 +149,7 @@ export function ClipPlayer({
   // One frame of the file on screen: a match's files are not all filmed at the same rate (30 i/s
   // once the phone got hot)
   const fpsAt = (t: number) => timeline.segments[locate(timeline, t).index]?.fps ?? fps;
-  const stepFrame = (direction: 1 | -1) =>
-    pauseAt(timeRef.current + direction / fpsAt(timeRef.current));
+  const stepFrame = (direction: 1 | -1) => pauseAt(now() + direction / fpsAt(now()));
 
   /**
    * Pauses on the next (or previous) moment worth a look: just before a loud sound (a hit, a
@@ -160,12 +160,12 @@ export function ClipPlayer({
       ...peaks.map((t) => Math.max(0, t - PEAK_LEAD_SECONDS)),
       ...bounces.map((bounce) => bounce.t),
     ].sort((a, b) => a - b);
-    const target = stopBeforePeak(moments, timeRef.current, direction, 0);
+    const target = stopBeforePeak(moments, now(), direction, 0);
     if (target !== undefined) pauseAt(target);
   };
 
   const togglePlay = () => {
-    if (!playing && timeRef.current >= timeline.totalS - 1 / fpsAt(timeline.totalS)) seekTo(0);
+    if (!playing && now() >= timeline.totalS - 1 / fpsAt(timeline.totalS)) seekTo(0);
     setPlaying((p) => !p);
   };
 
@@ -291,11 +291,11 @@ export function ClipPlayer({
             <CourtLinesOverlay geometry={courtLines} mode="contain" />
           )}
           {ball.on && ball.video && (
-            <BallTrackOverlay
+            <TrackedBall
+              playhead={playhead}
               points={ball.points}
               bounces={bounces}
               video={ball.video}
-              timeS={timeS}
             />
           )}
         </ZoomableView>
@@ -304,13 +304,13 @@ export function ClipPlayer({
             tune it on a court */}
         {__DEV__ && ball.on && ball.frame && (
           <View style={[styles.hud, { bottom: insets.bottom + 72 }]} pointerEvents="none">
-            <BallHud
+            <TrackedBallHud
+              playhead={playhead}
+              tracker={ball.tracker}
               points={ball.points}
-              timeS={timeS}
               frame={ball.frame}
               frames={ball.frames}
               seen={ball.seen}
-              extra={`${ball.ms.toFixed(0)} ms / image   trajectoire ${ball.trackMs.toFixed(0)} ms`}
             />
           </View>
         )}
@@ -355,11 +355,14 @@ export function ClipPlayer({
             ]}
             pointerEvents="box-none"
           >
-            <Text style={styles.time}>
-              {clock(timeS)} / {clock(timeline.totalS)}
-            </Text>
+            <ReplayClock playhead={playhead} totalS={timeline.totalS} />
             <View style={styles.bottomRow}>
-              <Seekbar timeS={timeS} totalS={timeline.totalS} peaks={peaks} onSeek={onScrub} />
+              <Seekbar
+                playhead={playhead}
+                totalS={timeline.totalS}
+                peaks={peaks}
+                onSeek={onScrub}
+              />
               <PlayerTools
                 tracking={ball.on}
                 onTrack={tool(() => {
@@ -406,12 +409,6 @@ export function ClipPlayer({
   );
 }
 
-/** 0:02 */
-function clock(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
@@ -440,7 +437,6 @@ const styles = StyleSheet.create({
   },
   bottom: { position: 'absolute', gap: 8 },
   bottomRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  time: { fontFamily: fonts.light, fontSize: 13, color: 'rgba(255,255,255,0.8)' },
   panel: { flex: 1, backgroundColor: colors.card },
   emptyTop: { paddingRight: 24 },
   emptyText: {

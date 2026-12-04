@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -60,6 +60,8 @@ export function CalibrationLayer({
   const [active, setActive] = useState<number>();
   const [loupe, setLoupe] = useState(false);
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Closed with a finger still down: the loupe must not open on a screen that is gone
+  useEffect(() => () => clearTimeout(hold.current), []);
   const picture = fit(view, PICTURE_16_9, 'contain');
   const { toView, toPicture } = picture;
 
