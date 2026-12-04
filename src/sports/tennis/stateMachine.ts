@@ -1,7 +1,7 @@
+import { opponent, sideOf } from './sides';
 import type { MatchConfig, MatchState, Point, SideId, TieBreak } from './types';
 
 const LADDER: Point[] = [0, 15, 30, 40];
-const ALL_POINTS: Point[] = [0, 15, 30, 40];
 
 export function createMatch(config: MatchConfig, firstServer: SideId): MatchState {
   return {
@@ -16,13 +16,7 @@ export function createMatch(config: MatchConfig, firstServer: SideId): MatchStat
   };
 }
 
-function opponent(state: MatchState, side: SideId): SideId {
-  const [a, b] = state.config.sides;
-  return side === a.id ? b.id : a.id;
-}
-
-const playerCount = (state: MatchState, side: SideId) =>
-  state.config.sides.find((s) => s.id === side)?.players.length ?? 1;
+const playerCount = (state: MatchState, side: SideId) => sideOf(state, side)?.players.length ?? 1;
 
 /** `by` turns further in a rotation of `count` players */
 const turned = (index: number, by: number, count: number) => (count > 1 ? (index + by) % count : 0);
@@ -251,8 +245,8 @@ export function plausibleStates(state: MatchState): MatchState[] {
   const [a, b] = state.config.sides;
   const states: MatchState[] = [];
 
-  for (const pa of ALL_POINTS) {
-    for (const pb of ALL_POINTS) {
+  for (const pa of LADDER) {
+    for (const pb of LADDER) {
       states.push({ ...state, points: { [a.id]: pa, [b.id]: pb } });
     }
   }
@@ -301,9 +295,4 @@ export function isNearJump(from: MatchState, to: MatchState): boolean {
   // Entering or leaving a tie-break is never a short step.
   if ((from.tieBreak === undefined) !== (to.tieBreak === undefined)) return false;
   return pointDistance(from, to) <= NEAR_JUMP_LIMIT;
-}
-
-/** Whether the players change ends between these two states (to tell them on screen). */
-export function isChangeOfEnds(before: MatchState, after: MatchState): boolean {
-  return before.endsSwapped !== after.endsSwapped;
 }

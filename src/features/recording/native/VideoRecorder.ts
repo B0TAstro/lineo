@@ -6,7 +6,6 @@ import type { Segment } from '../logic/Segment';
  */
 export interface VideoRecorder {
   readonly isRunning: boolean;
-  readonly errorCount: number;
   readonly maxPointSeconds: number;
   start(): void;
   stop(): Promise<void>;

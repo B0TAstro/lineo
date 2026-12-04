@@ -1,5 +1,7 @@
 /** A point in the plane: court cm, or fractions of the picture */
-export type Point = { x: number; y: number };
+import type { Point } from '@/shared/lib/geometry';
+
+export type { Point };
 
 /** 3×3, row by row, h[8] = 1 */
 export type Homography = readonly number[];

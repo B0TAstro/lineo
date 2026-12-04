@@ -1,9 +1,7 @@
+import { distance, type Point } from '@/shared/lib/geometry';
+
 /** A small, bright yellow, moving blob in one frame, in pixels of the analysed frame. */
 export type Candidate = { x: number; y: number; r: number };
-
-type Point = { x: number; y: number };
-
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** The candidate closest to where the ball should be, if one is within `maxDistance`. */
 export function nearest(

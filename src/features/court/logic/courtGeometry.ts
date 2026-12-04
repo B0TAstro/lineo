@@ -12,8 +12,8 @@ export type Calibration = { corners: readonly Point[]; reference: Reference; tur
 /** A segment of the picture, in fractions */
 export type Segment = { from: Point; to: Point };
 
-/** The court drawn over the picture: its outline and lines, ready to draw */
-export type CourtGeometry = { outline: Point[]; lines: Segment[] };
+/** The court drawn over the picture: its lines, ready to draw */
+export type CourtGeometry = { lines: Segment[] };
 
 /** Court (cm) to picture (fractions), from the 4 points; undefined if they make no quadrilateral */
 export const courtToPicture = ({ corners, reference, turns }: Calibration) =>
@@ -22,13 +22,13 @@ export const courtToPicture = ({ corners, reference, turns }: Calibration) =>
 export function courtGeometry(calibration: Calibration): CourtGeometry | undefined {
   const h = courtToPicture(calibration);
   if (!h) return undefined;
-  const outline = COURT_CORNERS.map((corner) => project(h, corner));
-  if (outline.some((p) => p === undefined)) return undefined;
+  // A corner behind the camera: the 4 points make no court this phone can see
+  if (COURT_CORNERS.some((corner) => project(h, corner) === undefined)) return undefined;
   const lines: Segment[] = [];
   for (const { from, to } of COURT_LINES) {
     const a = project(h, from);
     const b = project(h, to);
     if (a && b) lines.push({ from: a, to: b });
   }
-  return { outline: outline as Point[], lines };
+  return { lines };
 }

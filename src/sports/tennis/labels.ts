@@ -1,3 +1,4 @@
+import { sideOf } from './sides';
 import type { MatchState, Point, SideId } from './types';
 
 const POINT: Record<string, string> = { '0': '0', '15': '15', '30': '30', '40': '40', AD: 'AV' };
@@ -10,7 +11,7 @@ export function pointText(state: MatchState, side: SideId): string {
 
 /** The team's name in doubles, the player's in singles */
 export function sideName(state: MatchState, side: SideId): string {
-  const found = state.config.sides.find((s) => s.id === side);
+  const found = sideOf(state, side);
   return found?.name ?? (found?.players.map((player) => player.name).join(' / ') || side);
 }
 

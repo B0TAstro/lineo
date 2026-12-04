@@ -1,12 +1,10 @@
+import { distance } from '@/shared/lib/geometry';
+
 import { type Arc, firstFrame, type FrameCandidates, lastFrame, positionAt } from './arc';
 import type { BallConfig } from './ballConfig';
 
 /** An arc of the ball's path, and the frames it speaks for (first and last included). */
 export type ArcPiece = { arc: Arc; first: number; last: number };
-
-type Point = { x: number; y: number };
-
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /**
  * The ball's path through the clip: the chain of arcs seen on the most frames, where each arc

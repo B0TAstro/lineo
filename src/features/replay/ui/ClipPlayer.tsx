@@ -288,7 +288,12 @@ export function ClipPlayer({
             />
           ))}
           {courtLines && ball.on && trackingShowsCourt && (
-            <CourtLinesOverlay geometry={courtLines} mode="contain" />
+            // On the file's real shape, as the ball is: a test video is not always in 16:9
+            <CourtLinesOverlay
+              geometry={courtLines}
+              mode="contain"
+              {...(ball.video && { picture: ball.video })}
+            />
           )}
           {ball.on && ball.video && (
             <TrackedBall

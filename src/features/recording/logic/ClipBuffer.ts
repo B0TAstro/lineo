@@ -24,7 +24,6 @@ export class ClipBuffer {
   /** Newest first */
   private done: Clip[] = [];
   private recording: Clip;
-  private deleted = 0;
 
   constructor(
     private readonly maxSaved: number,
@@ -42,10 +41,6 @@ export class ClipBuffer {
     return this.done;
   }
 
-  get deletedCount() {
-    return this.deleted;
-  }
-
   get totalBytes() {
     return [this.recording, ...this.done].reduce(
       (sum, clip) => sum + clip.segments.reduce((s, segment) => s + segment.sizeBytes, 0),
@@ -61,7 +56,7 @@ export class ClipBuffer {
     this.recording.point = point;
     this.done.unshift(this.recording);
     this.recording = this.newClip(at);
-    return this.drop(this.done.splice(this.maxSaved).flatMap((clip) => clip.segments));
+    return this.done.splice(this.maxSaved).flatMap((clip) => clip.segments);
   }
 
   /**
@@ -78,7 +73,7 @@ export class ClipBuffer {
   /** Files a finished file under the clip it was recorded for */
   addSegment(segment: Segment): Segment[] {
     const clip = [this.recording, ...this.done].find((c) => segment.startedAt >= c.startAt);
-    if (!clip) return this.drop([segment]); // its point was already dropped
+    if (!clip) return [segment]; // its point was already dropped
     clip.segments.push(segment);
     clip.segments.sort((a, b) => a.startedAt - b.startedAt);
     return [];
@@ -91,7 +86,7 @@ export class ClipBuffer {
     // A file can go once the next one alone already covers `maxS` seconds up to `now`
     while (now - (segments[excess + 1]?.startedAt ?? now) >= maxS * 1000) excess++;
     if (excess === 0) return [];
-    return this.drop(segments.splice(0, excess));
+    return segments.splice(0, excess);
   }
 
   /** End of the match: every clip goes. */
@@ -99,15 +94,10 @@ export class ClipBuffer {
     const all = [this.recording, ...this.done].flatMap((clip) => clip.segments);
     this.done = [];
     this.recording = this.newClip(Number.NEGATIVE_INFINITY);
-    return this.drop(all);
+    return all;
   }
 
   private newClip(startAt: number): Clip {
     return { id: this.nextId++, startAt, segments: [] };
-  }
-
-  private drop(segments: Segment[]): Segment[] {
-    this.deleted += segments.length;
-    return segments;
   }
 }

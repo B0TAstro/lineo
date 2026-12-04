@@ -103,9 +103,8 @@ export const BALL_CONFIG = {
   /** Positions kept, and samples used for velocity and acceleration (as the POC). */
   historyLength: 64,
   derivativeWindow: 5,
-  /** Drawing, as in the POC: trail length in frames, arrow length per px/s. */
+  /** Drawing: trail length in frames. */
   trailLength: 32,
-  velocityScale: 0.15,
 } as const;
 
 /** The same settings with any value: what a terrain changes (`trackingConfig`). */

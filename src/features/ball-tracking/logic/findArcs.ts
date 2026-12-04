@@ -1,3 +1,5 @@
+import { distance } from '@/shared/lib/geometry';
+
 import {
   type Arc,
   firstFrame,
@@ -10,10 +12,6 @@ import {
 import type { BallConfig } from './ballConfig';
 import type { Candidate } from './candidates';
 import { fitQuadratic } from './fitQuadratic';
-
-type Point = { x: number; y: number };
-
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Frames after `from` that a seed may use for its second and third blob: up to two frames missed. */
 const SEED_STEPS = [1, 2, 3];

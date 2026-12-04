@@ -14,6 +14,7 @@ import {
   type SetScore,
   sideName,
   type SideId,
+  teamPlayers,
 } from '@/sports/tennis';
 
 /** The point buttons next to each name: + counts the point at once, − takes back the last one */
@@ -41,8 +42,7 @@ export const ScoreDisplay = memo(function ScoreDisplay({
   const side = (id: SideId) => {
     const serving = state.server === id && state.matchWonBy === undefined;
     // Doubles: the team's two players under its name, the dot on the one who serves
-    const team = state.config.sides.find((s) => s.id === id);
-    const players = team?.name !== undefined ? team.players : undefined;
+    const players = teamPlayers(state, id);
     const server = servingPlayer(state);
     return (
       <View style={styles.side}>

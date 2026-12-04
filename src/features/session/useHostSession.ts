@@ -22,7 +22,7 @@ function hostLinks(sessionId: string, key: string): CreateHostLinks {
   return {
     codec: () => new SealedCodec<GuestMessage, Out>(bytes, randomBytes, 'host'),
     // The guests are counted by their pongs, on every link: not by Bluetooth subscriptions
-    bluetooth: (codec, onMessage) => new BleHost(sessionId, codec, onMessage, () => {}),
+    bluetooth: (codec, onMessage) => new BleHost(sessionId, codec, onMessage),
     wifi: (codec, onMessage) => new WifiHost(sessionId, nativeLanLink, codec, onMessage),
   };
 }

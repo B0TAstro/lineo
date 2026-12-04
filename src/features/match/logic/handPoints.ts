@@ -12,7 +12,6 @@ import {
 /** A point given or taken back by hand, with + or −: who for, on which phone, the score after */
 export type HandPoint = {
   added: boolean;
-  side: SideId;
   name: string;
   phone: string;
   score: string;
@@ -40,7 +39,6 @@ export function handPoints(setup: MatchSetup, log: readonly LoggedEvent[]): Hand
   const push = (added: boolean, side: SideId, by: string) =>
     result.push({
       added,
-      side,
       name: sideName(score(), side),
       phone: phoneName(by),
       score: scoreLabel(score()),

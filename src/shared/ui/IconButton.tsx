@@ -13,7 +13,6 @@ export function IconButton({
   label,
   variant = 'tool',
   selected,
-  disabled,
   onPress,
 }: {
   icon: IconName;
@@ -21,18 +20,16 @@ export function IconButton({
   variant?: 'tool' | 'plain' | 'overlay';
   /** A switch that is on */
   selected?: boolean;
-  disabled?: boolean;
   onPress: () => void;
 }) {
   return (
     <Tappable
       onPress={onPress}
-      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: disabled ?? false, selected: selected ?? false }}
+      accessibilityState={{ selected: selected ?? false }}
       hitSlop={8}
-      style={[styles.base, styles[variant], selected && styles.selected, disabled && styles.dim]}
+      style={[styles.base, styles[variant], selected && styles.selected]}
       pressedStyle={styles.dim}
     >
       <Icon name={icon} {...(selected && { color: colors.onAccent })} />

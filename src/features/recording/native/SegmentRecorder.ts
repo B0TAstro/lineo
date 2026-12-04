@@ -46,7 +46,6 @@ function purgeStaleRecordings(currentPath: string) {
 export class SegmentRecorder implements VideoRecorder {
   private active = new Map<Recorder, ActiveSegment>();
   private running = false;
-  private errors = 0;
   private purged = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private cutting: Promise<number> | undefined;
@@ -59,10 +58,6 @@ export class SegmentRecorder implements VideoRecorder {
 
   get isRunning() {
     return this.running;
-  }
-
-  get errorCount() {
-    return this.errors;
   }
 
   start() {
@@ -112,8 +107,8 @@ export class SegmentRecorder implements VideoRecorder {
     this.events.onChange();
   }
 
+  /** A file that failed: the clips read their state again (the recorder may have stopped) */
   private addError() {
-    this.errors += 1;
     this.events.onChange();
   }
 
@@ -177,11 +172,9 @@ export class SegmentRecorder implements VideoRecorder {
       if (!wasTracked) {
         deleteFile(path); // cancelled while finishing
       } else {
-        const endedAt = Date.now();
         this.events.onSegment({
           path,
-          startedAt: segment.startedAt ?? endedAt,
-          endedAt,
+          startedAt: segment.startedAt ?? Date.now(),
           durationS: recorder.recordedDuration,
           sizeBytes: fileSize(path),
           ...(segment.fps !== undefined && { fps: segment.fps }),

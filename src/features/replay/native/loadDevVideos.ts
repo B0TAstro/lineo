@@ -25,7 +25,6 @@ export async function loadDevVideos(): Promise<ReplayClip[]> {
         {
           path: file.uri,
           startedAt: 0,
-          endedAt: durationS * 1000,
           durationS,
           sizeBytes: file.size ?? 0,
         },

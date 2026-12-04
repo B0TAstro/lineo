@@ -28,7 +28,6 @@ export const touchMatch = 80;
 
 /** Outfit typo: same family name per weight on iOS and Android */
 export const fonts = {
-  thin: 'Outfit-Thin',
   light: 'Outfit-Light',
   regular: 'Outfit-Regular',
   medium: 'Outfit-Medium',

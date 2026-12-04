@@ -19,7 +19,6 @@ import type { HostTransport } from '../Transport';
  */
 export class BleHost<In, Out> implements HostTransport<Out> {
   private readonly decoders = new Map<string, LineDecoder>();
-  private readonly guests = new Set<string>();
   private readonly sender = new SerialSender();
   private unsubscribe: (() => void)[] = [];
   private stopped = false;
@@ -28,7 +27,6 @@ export class BleHost<In, Out> implements HostTransport<Out> {
     private readonly sessionId: string,
     private readonly codec: Codec<In, Out>,
     private readonly onMessage: (message: In) => void,
-    private readonly onGuests: (count: number) => void,
   ) {}
 
   async start(): Promise<boolean> {
@@ -50,14 +48,10 @@ export class BleHost<In, Out> implements HostTransport<Out> {
           if (message !== null) this.onMessage(message);
         }
       }),
-      addEventListener('peripheralSubscribed', ({ centralId }) => {
-        this.guests.add(centralId);
-        this.onGuests(this.guests.size);
-      }),
+      // The guests are counted by their pongs (SessionHost), on every link: here only their
+      // half-read lines go
       addEventListener('peripheralUnsubscribed', ({ centralId }) => {
-        this.guests.delete(centralId);
         this.decoders.delete(centralId);
-        this.onGuests(this.guests.size);
       }),
     ];
 

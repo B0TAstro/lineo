@@ -2,7 +2,6 @@
 export type Segment = {
   path: string;
   startedAt: number;
-  endedAt: number;
   durationS: number;
   sizeBytes: number;
   /**

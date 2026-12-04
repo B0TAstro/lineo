@@ -24,10 +24,9 @@ export type BallPoint = {
 export function toBallPoint(
   ball: TrackedBall,
   frame: { width: number; height: number },
-  offsetS = 0,
 ): BallPoint {
   return {
-    t: offsetS + ball.t,
+    t: ball.t,
     x: ball.x / frame.width,
     y: ball.y / frame.height,
     r: ball.r / frame.width,
@@ -37,6 +36,6 @@ export function toBallPoint(
     ay: ball.ay / frame.height,
     state: ball.state,
     missed: ball.missed,
-    ...(ball.flight !== undefined && { flight: offsetS + ball.flight }),
+    ...(ball.flight !== undefined && { flight: ball.flight }),
   };
 }

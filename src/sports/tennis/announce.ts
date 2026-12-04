@@ -1,3 +1,4 @@
+import { opponent, sideOf } from './sides';
 import type { MatchState, Point, SideId } from './types';
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -36,13 +37,8 @@ const NUMBER_WORD = [
   'vingt',
 ];
 
-function otherSide(state: MatchState, side: SideId): SideId {
-  const [a, b] = state.config.sides;
-  return side === a.id ? b.id : a.id;
-}
-
 function playerNames(state: MatchState, side: SideId): string[] {
-  return state.config.sides.find((s) => s.id === side)?.players.map((p) => p.name) ?? [];
+  return sideOf(state, side)?.players.map((p) => p.name) ?? [];
 }
 
 /** Ways of calling a point score, always from the server's point of view. */
@@ -96,7 +92,7 @@ function tieBreakPhrasings(serverPoints: number, receiverPoints: number): string
 /** Ways of calling the end of a game. The games count is a second anchor. */
 function gamePhrasings(before: MatchState, after: MatchState): string[] {
   const winner = winnerOfGame(before, after);
-  const loser = otherSide(before, winner);
+  const loser = opponent(before, winner);
 
   // Read off `before`, not `after`: winning a set resets the games to 0-0, and
   // the call still has to name the score that was just completed.
@@ -139,7 +135,7 @@ function winnerOfGame(before: MatchState, after: MatchState): SideId {
  */
 export function expectedPhrasings(before: MatchState, after: MatchState): string[] {
   const server = before.server;
-  const receiver = otherSide(before, server);
+  const receiver = opponent(before, server);
 
   const gameWon =
     after.games[server] !== before.games[server] ||
@@ -153,7 +149,7 @@ export function expectedPhrasings(before: MatchState, after: MatchState): string
     // Service moves inside a tie-break, so the announcer is the server of the
     // point about to be played, which is the one `after` carries.
     const caller = after.server;
-    const other = otherSide(after, caller);
+    const other = opponent(after, caller);
     return tieBreakPhrasings(
       after.tieBreak.points[caller] as number,
       after.tieBreak.points[other] as number,
@@ -175,7 +171,7 @@ export function expectedPhrasings(before: MatchState, after: MatchState): string
  */
 export function fullScorePhrasings(before: MatchState, after: MatchState): string[] {
   const server = before.server;
-  const receiver = otherSide(before, server);
+  const receiver = opponent(before, server);
 
   const gamesMoved =
     after.games[server] !== before.games[server] ||

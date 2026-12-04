@@ -9,7 +9,13 @@ import { Icon } from '@/shared/ui/Icon';
 import { fadeIn, rise } from '@/shared/ui/motion';
 import { ServeDot } from '@/shared/ui/ServeDot';
 import { colors, fonts, radius, space, type } from '@/shared/ui/theme';
-import { type MatchState, type SetScore, sideName, type SideId } from '@/sports/tennis';
+import {
+  type MatchState,
+  type SetScore,
+  sideName,
+  type SideId,
+  teamPlayers,
+} from '@/sports/tennis';
 
 import type { HandPoint } from '../logic/handPoints';
 
@@ -40,10 +46,7 @@ export function MatchEndScreen({
   const winner = state.matchWonBy as SideId;
   const [a, b] = state.config.sides;
   // Doubles: the players of each team, under its name
-  const playersOf = (id: SideId) => {
-    const side = state.config.sides.find((s) => s.id === id);
-    return side?.name !== undefined ? side.players.map((player) => player.name) : [];
-  };
+  const playersOf = (id: SideId) => teamPlayers(state, id)?.map((player) => player.name) ?? [];
   const winnerPlayers = playersOf(winner);
   // Five sets do not fit at the size of three: narrower columns
   const narrow = sets.length > 3;

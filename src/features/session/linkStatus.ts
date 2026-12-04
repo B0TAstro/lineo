@@ -8,13 +8,12 @@ import type { GuestSession, Session } from './Session';
 export type LinkRow = { state: LinkState | undefined; word: string };
 
 /**
- * The state of the link, always on screen: its dot, a short text for the status pill, a word for
- * the info panel, the link it goes by (the pill's icon), and each link on its own
+ * The state of the link, always on screen: its dot, a short text for the status pill, the link it
+ * goes by (the pill's icon), and each link on its own (the info panel)
  */
 export type LinkSummary = {
   state: LinkState;
   text: string;
-  word: string;
   via: LinkKind | undefined;
   bluetooth: LinkRow;
   wifi: LinkRow;
@@ -39,12 +38,11 @@ export function linkStatus(session: Session): LinkSummary {
       : { state: undefined, word: 'Pas de réseau' };
   const via =
     session.link === 'connected' ? 'bluetooth' : session.wifi.length > 0 ? 'wifi' : undefined;
-  if (!via) return { state: 'lost', text: 'Bluetooth coupé', word: 'Coupé', via, bluetooth, wifi };
+  if (!via) return { state: 'lost', text: 'Bluetooth coupé', via, bluetooth, wifi };
   const phones = session.guests + 1;
   return {
     state: 'ok',
     text: phones === 1 ? 'Seul téléphone' : `${phones} téléphones liés`,
-    word: 'Connecté',
     via,
     bluetooth,
     wifi,
@@ -66,18 +64,17 @@ function guestStatus(session: GuestSession): LinkSummary {
   if (via === 'wifi') {
     const text =
       health.bluetooth === 'ok' ? 'Relié par Wi-Fi' : 'Relié par Wi-Fi · Bluetooth instable';
-    return { state: health.wifi === 'ok' ? 'ok' : 'unstable', text, word: 'Wi-Fi', ...rows };
+    return { state: health.wifi === 'ok' ? 'ok' : 'unstable', text, ...rows };
   }
   if (via === 'bluetooth' || link === 'connected') {
     return {
       state: health.bluetooth === 'unstable' ? 'unstable' : 'ok',
       text: 'Relié par Bluetooth',
-      word: 'Connecté',
       ...rows,
     };
   }
   if (link === 'lost') {
-    return { state: 'lost', text: 'Lien perdu, l’enregistrement continue', word: 'Perdu', ...rows };
+    return { state: 'lost', text: 'Lien perdu, l’enregistrement continue', ...rows };
   }
-  return { state: 'unstable', text: 'Recherche de l’hôte…', word: 'Recherche', ...rows };
+  return { state: 'unstable', text: 'Recherche de l’hôte…', ...rows };
 }

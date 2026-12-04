@@ -11,9 +11,7 @@ const TRIM_EVERY_MS = 5000;
 export type ClipStats = {
   recording: boolean;
   savedCount: number;
-  deletedCount: number;
   totalMB: number;
-  errorCount: number;
 };
 
 /** What VAR shows: the finished points (newest first) and what was filmed of the current one */
@@ -130,9 +128,7 @@ export class ClipRecorder {
     return {
       recording: this.recorder.isRunning,
       savedCount: this.buffer.finished.length,
-      deletedCount: this.buffer.deletedCount,
       totalMB: this.buffer.totalBytes / 1e6,
-      errorCount: this.recorder.errorCount,
     };
   }
 
