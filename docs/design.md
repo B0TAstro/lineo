@@ -177,7 +177,7 @@ Les styles de texte (`type` dans `theme.ts`) :
 - `assets/images/` : l'icône d'app et le splash, aux noms par défaut d'Expo.
 
 ### 7.5 Composants
-Partagés (`shared/ui`) : `Button` (primary, secondary, var, ghost), `Chip`, `TextField`, `Toggle`, `IconButton` (tool, plain, overlay, toujours touché sur 64 pt), `ScreenHeader` (retour à gauche, fermer à droite), `ScreenTitle`, `SectionLabel` (le nom d'une section en capitales, `tone` citron ou fumée, `small` sur la vidéo), `Card` (des lignes sur une carte sombre ; `large` pour l'accueil et le premier lancement), `StatusDot`, `ServeDot`, `Logo`, `Icon`, `Fade`, `MessageScreen`, `QrCode`, `ZoomableView`. Par écran : `ScoreDisplay`, `StatusPill`, `MatchInfo`, `MatchControls`, `MatchEndScreen`, `PendingBanner`, `ClipPlayer` (`Seekbar`, `PlayerControls`, `PlayerTools`, `PlayerTopBar`), `DecisionPanel`, `AssistedReading`, `BallTrackOverlay`.
+Partagés (`shared/ui`) : `Button` (primary, secondary, var, ghost), `Chip`, `TextField`, `Toggle`, `IconButton` (tool, plain, overlay, toujours touché sur 64 pt), `ScreenHeader` (retour à gauche, fermer à droite), `ScreenTitle`, `SectionLabel` (le nom d'une section en capitales, `tone` citron ou fumée, `small` sur la vidéo), `Card` (des lignes sur une carte sombre ; `large` pour l'accueil et le premier lancement), `StatusDot`, `ServeDot`, `Logo`, `Icon`, `Fade`, `MessageScreen`, `QrCode`, `ZoomableView`. Par écran : `ScoreDisplay`, `StatusPill`, `MatchInfo`, `MatchControls`, `MatchEndScreen`, `ClipPlayer` (`Seekbar`, `PlayerControls`, `PlayerTools`, `PlayerTopBar`), `DecisionPanel`, `AssistedReading`, `BallTrackOverlay`.
 
 ## 8. Interactions et retours
 

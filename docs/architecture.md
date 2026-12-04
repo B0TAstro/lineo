@@ -23,7 +23,7 @@ flowchart LR
   subgraph A["📱 Téléphone HÔTE · crée la session · suffit seul pour jouer"]
     direction TB
     A_UI["<b>Écrans</b> · app/ (expo-router)<br/>Accueil · Créer · Rejoindre · Match · Replay · Paramètres"]
-    A_F["<b>Fonctionnalités</b> · features/<br/>match assemble : session · recording · replay · score · voice<br/>sound-peaks · ball-tracking · court · device · settings"]
+    A_F["<b>Fonctionnalités</b> · features/<br/>match assemble : session · recording · replay · score · voice<br/>sound-peaks · ball-tracking · court · device · settings · home"]
     subgraph A_CORE["Logique · TypeScript pur · logic/ et sports/tennis"]
       direction LR
       A_S["Score du tennis<br/>simple, double, 3 ou 5 sets<br/><i>sports/tennis</i>"]

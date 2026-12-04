@@ -108,6 +108,7 @@ De conception :
 - **Liaison en quatre couches** (`features/session`) : le protocole (`logic/`) ne connaît pas le transport ; le transport (`native/Transport.ts` : `BleHost`/`BleGuest`, `WifiHost`/`WifiGuest`, `LocalTransport` sans radio) fait passer les messages ; le codec (`logic/SealedCodec.ts`) chiffre chaque message en une ligne de texte ; le format sur le fil (`native/ble/framing.ts`, paquets de 180 octets) est un détail du BLE.
 - **Le score n'est jamais stocké** : il est dérivé du journal d'événements (`replayLog`).
 - **Design system** (`docs/design.md`) : les couleurs, tailles et espacements viennent de `shared/ui/theme.ts`, les durées de `shared/ui/motion.ts` (jamais plus de 250 ms), un appui passe par `Tappable`. Cibles de 64 pt minimum, 80 pour un bouton de match.
+- **Rien de fréquent dans l'état React.** Ce qui change plusieurs fois par seconde vit dans un `Store`, et seul le petit composant qui l'affiche s'y abonne : les fps comptés sur le thread caméra (lus par Infos ouvert), la tête de lecture du replay (`Store` lu par la barre, l'horloge et la balle), les chiffres de dev du suivi (`ReplayBallTracker.figures`), ce que Vosk entend (`HeardLine`). Les écrans de match et de replay sont mémoïsés (`memo`, `useCallback`, `useMemo`) : un nouveau prop instable les redessine en entier. Les Mats OpenCV de travail sont alloués une fois par taille d'image, et tout objet OpenCV créé est libéré (`dispose`, `release`).
 
 ## Règles par fonctionnalité (à ne pas défaire)
 
